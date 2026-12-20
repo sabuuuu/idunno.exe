@@ -35,6 +35,9 @@ export type WindowManagerAPI = {
   setBgAudioUrl: (url: string | null) => void;
   bgAudioVolume: number;
   setBgAudioVolume: (volume: number) => void;
+  crtEnabled: boolean;
+  setCrtEnabled: (enabled: boolean) => void;
+  resetLayout: () => void;
 };
 
 interface DesktopStoreState {
@@ -45,6 +48,7 @@ interface DesktopStoreState {
   cursor: string;
   bgAudioUrl: string | null;
   bgAudioVolume: number;
+  crtEnabled: boolean;
 }
 
 const SERVER_DESKTOP_STATE: DesktopStoreState = {
@@ -55,6 +59,7 @@ const SERVER_DESKTOP_STATE: DesktopStoreState = {
   cursor: "default",
   bgAudioUrl: "music/1.mp3",
   bgAudioVolume: 0.5,
+  crtEnabled: true,
 };
 
 let clientDesktopState: DesktopStoreState | null = null;
@@ -133,6 +138,7 @@ function readDesktopState(): DesktopStoreState {
     const topZIndex = windows.reduce((max, w) => Math.max(max, w.zIndex), 10);
     const savedAudio = localStorage.getItem("desktop_audio");
     const savedVolume = localStorage.getItem("desktop_audio_volume");
+    const savedCrt = localStorage.getItem("desktop_crt");
 
     clientDesktopState = {
       windows,
@@ -142,6 +148,7 @@ function readDesktopState(): DesktopStoreState {
       cursor: localStorage.getItem("desktop_cursor") ?? "default",
       bgAudioUrl: savedAudio !== null ? (savedAudio === "none" ? null : savedAudio) : "music/1.mp3",
       bgAudioVolume: savedVolume ? parseFloat(savedVolume) : 0.5,
+      crtEnabled: savedCrt === null ? true : savedCrt === "true",
     };
   } catch (e) {
     console.error("Failed to load window state", e);
@@ -163,6 +170,7 @@ function persistDesktopState(state: DesktopStoreState) {
   else localStorage.setItem("desktop_audio", "none");
 
   localStorage.setItem("desktop_audio_volume", state.bgAudioVolume.toString());
+  localStorage.setItem("desktop_crt", state.crtEnabled ? "true" : "false");
 }
 
 function updateDesktopState(updater: (prev: DesktopStoreState) => DesktopStoreState) {
@@ -188,8 +196,8 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
   );
 
   useEffect(() => {
-    document.body.className = `theme-${state.theme} cursor-${state.cursor}`;
-  }, [state.theme, state.cursor]);
+    document.body.className = `theme-${state.theme} cursor-${state.cursor}${state.crtEnabled ? "" : " crt-off"}`;
+  }, [state.theme, state.cursor, state.crtEnabled]);
 
   const openWindow = useCallback(
     (
@@ -303,6 +311,24 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
     updateDesktopState((prev) => ({ ...prev, bgAudioVolume }));
   }, []);
 
+  const setCrtEnabled = useCallback((crtEnabled: boolean) => {
+    updateDesktopState((prev) => ({ ...prev, crtEnabled }));
+  }, []);
+
+  const resetLayout = useCallback(() => {
+    updateDesktopState((prev) => {
+      const keptRouteWindows = prev.windows.filter((w) =>
+        ["ask", "result", "generic"].includes(w.componentType),
+      );
+      const resetWindows = withDefaultAestheticWindows(keptRouteWindows);
+      return {
+        ...prev,
+        windows: resetWindows,
+        topZIndex: resetWindows.reduce((max, w) => Math.max(max, w.zIndex), 10),
+      };
+    });
+  }, []);
+
   return (
     <WindowManagerContext.Provider
       value={{
@@ -324,6 +350,9 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         setBgAudioUrl,
         bgAudioVolume: state.bgAudioVolume,
         setBgAudioVolume,
+        crtEnabled: state.crtEnabled,
+        setCrtEnabled,
+        resetLayout,
       }}
     >
       {children}

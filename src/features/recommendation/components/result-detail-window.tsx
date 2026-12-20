@@ -1,6 +1,8 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getResult } from "~/features/recommendation/server/result";
+import { useWindowManager } from "~/components/desktop/useWindowManager";
+import { Button } from "~/components/ui/button";
 import { ResultCard } from "./result-card";
 import { Loader2 } from "lucide-react";
 
@@ -10,6 +12,7 @@ interface ResultDetailWindowProps {
 }
 
 export function ResultDetailWindow({ id, sessionId }: ResultDetailWindowProps) {
+  const { closeWindow } = useWindowManager();
   const { data: result, isLoading, error } = useQuery({
     queryKey: ["result-detail", sessionId],
     queryFn: () => getResult({ data: sessionId }),
@@ -17,11 +20,16 @@ export function ResultDetailWindow({ id, sessionId }: ResultDetailWindowProps) {
 
   return (
     <div className="flex flex-col h-full bg-white text-vapor-dark font-sans text-xs select-none">
-      <div className="flex items-center gap-4 px-2 py-1 bg-vapor-cream border-b border-vapor-dark text-xs font-sans">
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">File</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Edit</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">View</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Help</span>
+      <div className="flex items-center justify-between gap-2 px-3 py-1 bg-vapor-cream border-b border-vapor-dark text-xs font-sans">
+        <span className="font-pixel text-micro text-vapor-rose-dark">SAVED PICK</span>
+        <Button
+          type="button"
+          variant="vapor"
+          onClick={() => closeWindow(id)}
+          className="h-5 px-2 font-pixel text-micro"
+        >
+          CLOSE
+        </Button>
       </div>
 
       <div className="flex-1 overflow-auto md:overflow-hidden select-text">

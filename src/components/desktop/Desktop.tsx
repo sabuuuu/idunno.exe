@@ -18,6 +18,9 @@ import { ConvinceWindow } from "~/features/recommendation/components/convince-wi
 import { ResultDetailWindow } from "~/features/recommendation/components/result-detail-window";
 
 function TopBar() {
+  const { openWindow, crtEnabled, setCrtEnabled, resetLayout } = useWindowManager();
+  const navigate = useNavigate();
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-1 gap-2 h-[28px] bg-vapor-pink shadow-win98-out">
       <div
@@ -29,11 +32,46 @@ function TopBar() {
         </span>
       </div>
 
-      <div className="hidden sm:flex gap-1 ml-2 mr-auto font-pixel">
-        <Button variant="vapor" className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out">File</Button>
-        <Button variant="vapor" className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out">Edit</Button>
-        <Button variant="vapor" className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out">View</Button>
-        <Button variant="vapor" className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out">Help</Button>
+      <div className="flex gap-1 ml-1 font-pixel shrink-0">
+        <Button
+          variant="vapor"
+          className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out"
+          onClick={() => navigate({ to: "/ask" })}
+        >
+          NEW
+        </Button>
+        <Button
+          variant="vapor"
+          className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out"
+          onClick={() =>
+            openWindow({
+              id: "stats-window",
+              title: "STATS.EXE",
+              componentType: "stats",
+              x: typeof window !== "undefined" ? window.innerWidth / 2 - 260 : 180,
+              y: typeof window !== "undefined" ? window.innerHeight / 2 - 210 : 100,
+              width: 520,
+              height: 420,
+            })
+          }
+        >
+          STATS
+        </Button>
+        <Button
+          variant="vapor"
+          aria-pressed={crtEnabled}
+          className={`h-5 text-micro cursor-pointer px-1.5 shadow-win98-out ${crtEnabled ? "bg-vapor-rose text-vapor-cream" : "bg-vapor-muted text-vapor-dark"}`}
+          onClick={() => setCrtEnabled(!crtEnabled)}
+        >
+          CRT
+        </Button>
+        <Button
+          variant="vapor"
+          className="hidden sm:inline-flex h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out"
+          onClick={resetLayout}
+        >
+          RESET
+        </Button>
       </div>
     </header>
   );

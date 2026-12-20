@@ -29,7 +29,18 @@ const THEMES = [
 ];
 
 export function DisplayPropertiesWindow() {
-  const { wallpaperSrc, setWallpaperSrc, bgAudioUrl, setBgAudioUrl, bgAudioVolume, setBgAudioVolume, theme, setTheme } = useWindowManager();
+  const {
+    wallpaperSrc,
+    setWallpaperSrc,
+    bgAudioUrl,
+    setBgAudioUrl,
+    bgAudioVolume,
+    setBgAudioVolume,
+    theme,
+    setTheme,
+    crtEnabled,
+    setCrtEnabled,
+  } = useWindowManager();
   const [activeTab, setActiveTab] = useState<"background" | "appearance" | "audio">("background");
 
   return (
@@ -147,6 +158,19 @@ export function DisplayPropertiesWindow() {
                 THEME PREVIEW
               </span>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between border border-vapor-dark bg-white px-3 py-2 shadow-win98-in">
+            <span className="text-xs font-sans">CRT scanlines & sweep beam</span>
+            <Button
+              type="button"
+              variant="vapor"
+              aria-pressed={crtEnabled}
+              onClick={() => setCrtEnabled(!crtEnabled)}
+              className={`h-6 px-3 font-pixel text-micro ${crtEnabled ? "bg-vapor-rose text-vapor-cream" : "bg-vapor-muted text-vapor-dark"}`}
+            >
+              {crtEnabled ? "ON" : "OFF"}
+            </Button>
           </div>
         </div>
       )}

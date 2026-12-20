@@ -1,4 +1,4 @@
-const CACHE_NAME = "idonnu-static-v1";
+const CACHE_NAME = "idonnu-static-v2";
 const STATIC_ASSETS = [
   "/site.webmanifest",
   "/android-chrome-192x192.png",
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   "/exit.png",
   "/profile.png",
 ];
+const FONT_ORIGINS = new Set(["https://fonts.googleapis.com", "https://fonts.gstatic.com"]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,6 +33,23 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
+  if (FONT_ORIGINS.has(url.origin)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok || response.type === "opaque") {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      }),
+    );
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/_server")) return;
 

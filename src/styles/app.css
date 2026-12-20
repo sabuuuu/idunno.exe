@@ -349,8 +349,20 @@
     --shadow-active: inset 1px 1px 0 var(--vapor-rose-dark), inset -1px -1px 0 var(--vapor-cream);
   }
 
+  body.crt-off .crt-overlay,
+  body.crt-off .scanline-beam {
+    display: none;
+  }
+
   .using-mouse * {
     outline: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanline-beam,
+  .animate-marquee {
+    animation: none;
   }
 }
 

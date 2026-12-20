@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import { convinceMe } from "~/features/recommendation/server/convince";
-import { Loader2, FileText } from "lucide-react";
+import { Button } from "~/components/ui/button";
+import { Loader2, FileText, Copy } from "lucide-react";
 
 interface ConvinceWindowProps {
   id: string;
@@ -14,13 +16,30 @@ export function ConvinceWindow({ id: _id, sessionId }: ConvinceWindowProps) {
     staleTime: Infinity,
   });
 
+  async function handleCopy() {
+    if (!data?.pitch) return;
+    try {
+      await navigator.clipboard.writeText(data.pitch);
+      toast.success("Pitch copied!");
+    } catch {
+      toast.error("Could not copy pitch.");
+    }
+  }
+
   return (
     <div className="flex flex-col h-full bg-white text-vapor-dark font-mono text-xs select-none">
-      <div className="flex items-center gap-4 px-3 py-1 bg-vapor-cream border-b border-vapor-dark text-xxs font-sans">
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">File</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Edit</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Search</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Help</span>
+      <div className="flex items-center justify-between gap-2 px-3 py-1 bg-vapor-cream border-b border-vapor-dark text-xxs font-sans">
+        <span className="font-pixel text-micro text-vapor-rose-dark">PITCH.TXT</span>
+        <Button
+          type="button"
+          variant="vapor"
+          disabled={!data?.pitch}
+          onClick={handleCopy}
+          className="h-5 px-2 text-micro font-pixel flex items-center gap-1"
+        >
+          <Copy size={10} />
+          COPY
+        </Button>
       </div>
 
       <div className="flex-1 p-4 overflow-auto select-text leading-relaxed">

@@ -12,18 +12,12 @@ import { DefaultCatchBoundary } from "~/components/DefaultCatchBoundary";
 import { NotFound } from "~/components/NotFound";
 import { Desktop } from "~/components/desktop/Desktop";
 import { healthCheck } from "~/server/health";
+import { getSessionUserServerFn } from "~/server/auth";
 import appCss from "~/styles/app.css?url";
 import { seo } from "~/utils/seo";
 
 const SW_REGISTER_SCRIPT =
   "if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }); }";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: 1, staleTime: 30_000 },
-    mutations: { retry: 0 },
-  },
-});
 
 export const Route = createRootRoute({
   head: () => ({
@@ -60,13 +54,30 @@ export const Route = createRootRoute({
       },
     ],
   }),
-  loader: () => healthCheck(),
+  loader: async () => {
+    const [, user] = await Promise.all([healthCheck(), getSessionUserServerFn()]);
+    return { user };
+  },
   errorComponent: DefaultCatchBoundary,
   notFoundComponent: () => <NotFound />,
   shellComponent: RootDocument,
 });
 
 function RootDocument({ children: _children }: { children: React.ReactNode }) {
+  const loaderData = Route.useLoaderData();
+  // Create QueryClient per render root so SSR never leaks session data across requests.
+  const [queryClient] = React.useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: 1, staleTime: 60_000 },
+        mutations: { retry: 0 },
+      },
+    });
+    if (loaderData) {
+      client.setQueryData(["session-user"], loaderData.user);
+    }
+    return client;
+  });
   return (
     <html lang="en">
       <head>
