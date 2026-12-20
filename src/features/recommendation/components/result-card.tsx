@@ -50,20 +50,22 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
   const { mutate: handleReroll, isPending: isRerolling } = useMutation({
     mutationFn: () => rerollPick({ data: { sessionId } }),
     onSuccess: (nextPick) => {
-      try {
-        const existing = JSON.parse(localStorage.getItem("idunno_history") || "[]");
-        const entry = {
-          id: nextPick.sessionId,
-          title: nextPick.title,
-          resultImdbId: nextPick.imdbId,
-          resultMalId: nextPick.malId,
-          type: nextPick.type,
-          rationale: nextPick.rationale,
-          createdAt: new Date().toISOString(),
-        };
-        localStorage.setItem("idunno_history", JSON.stringify([entry, ...existing]));
-      } catch {
-        // Ignore storage quota errors when recording local history.
+      if (!user) {
+        try {
+          const existing = JSON.parse(localStorage.getItem("idunno_history") || "[]");
+          const entry = {
+            id: nextPick.sessionId,
+            title: nextPick.title,
+            resultImdbId: nextPick.imdbId,
+            resultMalId: nextPick.malId,
+            type: nextPick.type,
+            rationale: nextPick.rationale,
+            createdAt: new Date().toISOString(),
+          };
+          localStorage.setItem("idunno_history", JSON.stringify([entry, ...existing]));
+        } catch {
+          // Ignore storage quota errors when recording local history.
+        }
       }
       navigate({ to: "/result/$sessionId", params: { sessionId: nextPick.sessionId } });
     },
@@ -102,10 +104,15 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <span className="inventory-tag px-2 py-1 font-retro text-base text-vapor-rose-dark">
                 {TYPE_LABEL[result.type]}
               </span>
+              {result.runtime && (
+                <span className="font-mono text-xs text-vapor-rose-dark opacity-80">
+                  {result.runtime}
+                </span>
+              )}
               {result.rating && result.rating !== "N/A" && (
                 <StarRating rating={result.rating} />
               )}
@@ -201,6 +208,8 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                       title: result.title,
                       year: result.year,
                       type: result.type,
+                      poster: result.poster,
+                      rationale: result.rationale,
                       imdbId: result.imdbId,
                       malId: result.malId,
                     }
@@ -222,6 +231,20 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                   rel="noopener noreferrer"
                 >
                   WATCH?
+                </a>
+              </Button>
+
+              <Button
+                asChild
+                variant="vapor"
+                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+              >
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${result.title} ${result.year && result.year !== "N/A" ? result.year : ""} official trailer`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  TRAILER
                 </a>
               </Button>
 

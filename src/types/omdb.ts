@@ -6,5 +6,6 @@ export interface OmdbTitle {
   Plot: string;
   Genre: string;
   imdbRating: string;
+  Runtime?: string;
   Type: string;
 }

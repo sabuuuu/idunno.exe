@@ -31,7 +31,8 @@ function formatOrderedAnswers(
 
   for (const [id, value] of Object.entries(answers)) {
     if (!handled.has(id) && value) {
-      lines.push(`${indent}Extra preference: ${value}`);
+      const label = id === "note" ? "Mood note" : "Extra preference";
+      lines.push(`${indent}${label}: ${value}`);
     }
   }
 

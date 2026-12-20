@@ -243,6 +243,8 @@ function DesktopContent({ children }: { children: React.ReactNode }) {
                 title={win.props?.title as string}
                 year={win.props?.year as string}
                 type={win.props?.type as "movie" | "tv" | "anime"}
+                poster={win.props?.poster as string | undefined}
+                rationale={win.props?.rationale as string | undefined}
                 imdbId={win.props?.imdbId as string | undefined}
                 malId={win.props?.malId as number | undefined}
               />

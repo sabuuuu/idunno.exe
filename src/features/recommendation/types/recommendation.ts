@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const RecommendInputSchema = z.object({
-  answers: z.record(z.string(), z.string()),
+  answers: z.record(z.string(), z.string().max(500)),
   excludeTitles: z.array(z.string()).max(20).optional(),
 });
 
@@ -27,6 +27,7 @@ export interface MediaResult {
   plot: string;
   genre: string;
   rating: string;
+  runtime?: string | null;
   type: "movie" | "tv" | "anime";
   rationale: string;
   convincePitch?: string | null;

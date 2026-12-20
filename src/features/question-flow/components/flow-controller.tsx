@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { useQuestionFlow } from "~/features/question-flow/hooks/use-question-flow";
 import { QuestionCard } from "./question-card";
 import { ProgressDots } from "./progress-dots";
 import { LoadingScreen } from "./loading-screen";
+import { Input } from "~/components/ui/input";
 import type { Question } from "~/types/db";
+
+const MAX_NOTE_LENGTH = 200;
 
 interface FlowControllerProps {
   questions: Question[];
@@ -38,12 +42,17 @@ export function FlowController({
 }: FlowControllerProps) {
   const { currentIndex, answers, selectAnswer, goToNext, goBack } =
     useQuestionFlow(questions);
+  const [moodNote, setMoodNote] = useState("");
 
   function handleNext() {
     if (currentIndex === questions.length - 1) {
       const formattedAnswers: Record<string, string> = {};
       for (const [qId, options] of Object.entries(answers)) {
         formattedAnswers[qId] = options.join(", ");
+      }
+      const trimmedNote = moodNote.trim().slice(0, MAX_NOTE_LENGTH);
+      if (trimmedNote) {
+        formattedAnswers.note = trimmedNote;
       }
       onComplete(formattedAnswers);
       return;
@@ -58,12 +67,13 @@ export function FlowController({
   const rawQuestion = questions[currentIndex];
   if (!rawQuestion) return null;
 
+  const isLastQuestion = currentIndex === questions.length - 1;
   const firstQuestionId = questions[0]?.id;
   const selectedType = firstQuestionId ? answers[firstQuestionId]?.[0] : undefined;
   const currentQuestion = filterQuestionForType(rawQuestion, selectedType);
 
   return (
-    <div className="flex flex-col items-center gap-8 w-full max-w-[600px] z-10">
+    <div className="flex flex-col items-center gap-6 w-full max-w-[600px] z-10">
 
       <ProgressDots total={questions.length} current={currentIndex} />
 
@@ -75,8 +85,28 @@ export function FlowController({
         onSelect={(option) => selectAnswer(currentQuestion.id, option, currentIndex === 0)}
         onBack={currentIndex > 0 ? goBack : null}
         onNext={handleNext}
-        isLastQuestion={currentIndex === questions.length - 1}
+        isLastQuestion={isLastQuestion}
       />
+
+      {isLastQuestion && (
+        <div className="w-full px-6 -mt-2 flex flex-col gap-1.5">
+          <label
+            htmlFor="mood-note"
+            className="font-pixel text-micro tracking-wider uppercase text-vapor-rose-dark"
+          >
+            Anything else? (optional)
+          </label>
+          <Input
+            id="mood-note"
+            type="text"
+            maxLength={MAX_NOTE_LENGTH}
+            value={moodNote}
+            onChange={(e) => setMoodNote(e.target.value)}
+            placeholder="e.g. like Severance meets Arrival"
+            className="text-xs px-2 py-1.5 font-sans"
+          />
+        </div>
+      )}
 
       <p className="font-retro text-lg text-vapor-rose-dark">
         use arrow keys or click to select

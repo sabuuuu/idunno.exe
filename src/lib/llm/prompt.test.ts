@@ -38,4 +38,13 @@ describe("buildPrompt", () => {
     assert.ok(system.includes("Do NOT recommend any of these titles:\n- Death Note"));
     assert.ok(system.includes("  Content type: Anime\n  Vibe: Cosy\n  Avoid: Slow burns"));
   });
+
+  it("labels optional free-text mood notes explicitly", () => {
+    const { user } = buildPrompt(
+      { q1: "A movie (live-action)", note: "like Severance meets Arrival" },
+      [{ id: "q1", order: 1, label: "Content type" }],
+    );
+
+    assert.ok(user.includes("Mood note: like Severance meets Arrival"));
+  });
 });

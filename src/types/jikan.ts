@@ -12,6 +12,8 @@ export interface JikanAnime {
   year: number | null;
   genres: Array<{ name: string }>;
   score: number | null;
+  episodes?: number | null;
+  duration?: string | null;
 }
 
 export interface JikanAnimeResponse {

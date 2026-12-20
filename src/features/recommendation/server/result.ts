@@ -53,6 +53,10 @@ export const getResult = createServerFn({ method: "GET" })
         throw new Error("Anime result is missing its MyAnimeList ID.");
       }
       const anime = await fetchAnimeById(pick.resultMalId);
+      const runtime =
+        anime.episodes && anime.episodes > 1
+          ? `${anime.episodes} ep`
+          : anime.duration ?? null;
       return {
         title: anime.title_english ?? anime.title,
         year: anime.year ? String(anime.year) : "N/A",
@@ -60,6 +64,7 @@ export const getResult = createServerFn({ method: "GET" })
         plot: anime.synopsis ?? "No synopsis available.",
         genre: anime.genres.map((g) => g.name).join(", "),
         rating: anime.score ? String(anime.score) : "N/A",
+        runtime,
         type: "anime",
         rationale: pick.rationale ?? "",
         convincePitch: pick.convincePitch,
@@ -86,6 +91,7 @@ export const getResult = createServerFn({ method: "GET" })
       plot: omdb.Plot,
       genre: omdb.Genre,
       rating: omdb.imdbRating,
+      runtime: omdb.Runtime && omdb.Runtime !== "N/A" ? omdb.Runtime : null,
       type,
       rationale: pick.rationale ?? "",
       convincePitch: pick.convincePitch,

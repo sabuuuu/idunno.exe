@@ -21,6 +21,8 @@ interface AniListMedia {
   description: string | null;
   genres: string[];
   averageScore: number | null;
+  episodes: number | null;
+  duration: number | null;
 }
 
 interface AniListSearchResponse {
@@ -64,6 +66,8 @@ function toJikanShape(media: AniListMedia): JikanAnime {
     year: media.seasonYear ?? media.startDate?.year ?? null,
     genres: (media.genres ?? []).map((name) => ({ name })),
     score: media.averageScore !== null ? Number((media.averageScore / 10).toFixed(1)) : null,
+    episodes: media.episodes ?? null,
+    duration: media.duration ? `${media.duration} min` : null,
   };
 }
 
@@ -97,6 +101,8 @@ const SEARCH_QUERY = `query ($search: String) {
       description(asHtml: false)
       genres
       averageScore
+      episodes
+      duration
     }
   }
 }`;
@@ -112,6 +118,8 @@ const BY_MAL_ID_QUERY = `query ($idMal: Int) {
     description(asHtml: false)
     genres
     averageScore
+    episodes
+    duration
   }
 }`;
 

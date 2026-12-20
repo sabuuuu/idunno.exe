@@ -1,9 +1,13 @@
 import React from "react";
-import { useQuery } from "@tanstack/react-query";
-import { getFolderItemsServerFn } from "~/server/lists";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { claimGuestPicksServerFn, getFolderItemsServerFn } from "~/server/lists";
+import { toggleWatchlist } from "~/features/feedback/server/feedback";
 import { getSessionUserServerFn } from "~/server/auth";
 import { useWindowManager } from "~/components/desktop/useWindowManager";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+
 interface LocalHistoryItem {
   id: string;
   title: string;
@@ -30,10 +34,10 @@ function readLocalHistory(): LocalHistoryItem[] {
 
 export function FolderWindow({ id: _id, folderType = "history" }: FolderWindowProps) {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  const [localHistory] = React.useState<LocalHistoryItem[]>(() =>
-    folderType === "history" ? readLocalHistory() : [],
-  );
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [localHistory, setLocalHistory] = React.useState<LocalHistoryItem[]>(() => readLocalHistory());
   const { openWindow } = useWindowManager();
+  const queryClient = useQueryClient();
 
   const { data: user, isLoading: isUserLoading } = useQuery({
     queryKey: ["session-user"],
@@ -46,19 +50,126 @@ export function FolderWindow({ id: _id, folderType = "history" }: FolderWindowPr
     enabled: !!user,
   });
 
-  const items = user ? dbItems : (folderType === "history" ? localHistory : []);
-  const isLoading = isUserLoading || (user ? isItemsLoading : false);
+  const { mutate: importGuestPicks, isPending: isImporting } = useMutation({
+    mutationFn: (sessionIds: string[]) => claimGuestPicksServerFn({ data: { sessionIds } }),
+    onSuccess: ({ claimedCount }) => {
+      localStorage.removeItem("idunno_history");
+      setLocalHistory([]);
+      queryClient.invalidateQueries({ queryKey: ["folder-items"] });
+      toast.success(
+        claimedCount > 0 ? `Imported ${claimedCount} guest pick(s).` : "Guest history cleared.",
+      );
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Failed to import guest picks.");
+    },
+  });
 
+  const { mutate: removeFromWatchlist, isPending: isRemoving } = useMutation({
+    mutationFn: (sessionId: string) => toggleWatchlist({ data: { sessionId, inWatchlist: false } }),
+    onSuccess: () => {
+      setSelectedId(null);
+      queryClient.invalidateQueries({ queryKey: ["folder-items", "watchlist"] });
+      toast.success("Removed from watchlist.");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Failed to remove item.");
+    },
+  });
+
+  const baseItems = user ? dbItems : folderType === "history" ? localHistory : [];
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const items = normalizedQuery
+    ? baseItems.filter((item) => item.title.toLowerCase().includes(normalizedQuery))
+    : baseItems;
+
+  const isLoading = isUserLoading || (user ? isItemsLoading : false);
   const needsLogin = !user && !isUserLoading && (folderType === "faves" || folderType === "watchlist");
+  const canImportGuestHistory = Boolean(user) && folderType === "history" && localHistory.length > 0;
+  const canClearGuestHistory = !user && folderType === "history" && localHistory.length > 0;
+  const canRemoveSelected =
+    Boolean(selectedId) &&
+    ((folderType === "watchlist" && Boolean(user)) || (folderType === "history" && !user));
+
+  function handleRemoveSelected() {
+    if (!selectedId) return;
+    if (folderType === "watchlist" && user) {
+      removeFromWatchlist(selectedId);
+    } else if (folderType === "history" && !user) {
+      const next = localHistory.filter((item) => item.id !== selectedId);
+      setLocalHistory(next);
+      localStorage.setItem("idunno_history", JSON.stringify(next));
+      setSelectedId(null);
+      toast.success("Removed from local history.");
+    }
+  }
+
+  function handleClearGuestHistory() {
+    localStorage.removeItem("idunno_history");
+    setLocalHistory([]);
+    setSelectedId(null);
+    toast.success("Local history cleared.");
+  }
 
   return (
     <div className="flex flex-col h-full bg-white text-vapor-dark" onClick={() => setSelectedId(null)}>
-      <div className="flex items-center gap-4 px-2 py-1 bg-vapor-cream border-b border-vapor-dark text-xs font-sans">
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">File</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Edit</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">View</span>
-        <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Help</span>
+      <div className="flex flex-wrap items-center gap-2 px-2 py-1.5 bg-vapor-cream border-b border-vapor-dark text-xs font-sans">
+        <Input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          placeholder={`Search ${folderType}...`}
+          aria-label={`Search ${folderType}`}
+          className="h-6 flex-1 min-w-[120px] px-1.5 text-xs"
+        />
+        {canRemoveSelected && (
+          <Button
+            type="button"
+            variant="vapor"
+            disabled={isRemoving}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleRemoveSelected();
+            }}
+            className="h-6 px-2 text-micro font-pixel"
+          >
+            REMOVE
+          </Button>
+        )}
+        {canClearGuestHistory && (
+          <Button
+            type="button"
+            variant="vapor"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClearGuestHistory();
+            }}
+            className="h-6 px-2 text-micro font-pixel"
+          >
+            CLEAR
+          </Button>
+        )}
       </div>
+
+      {canImportGuestHistory && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-vapor-pink/40 border-b border-vapor-rose/40 text-xs font-sans">
+          <span>{localHistory.length} guest pick(s) stored on this device.</span>
+          <Button
+            type="button"
+            variant="vapor"
+            disabled={isImporting}
+            onClick={(e) => {
+              e.stopPropagation();
+              const ids = localHistory.map((item) => item.id).slice(0, 50);
+              importGuestPicks(ids);
+            }}
+            className="h-6 px-2 text-micro font-pixel shrink-0"
+          >
+            {isImporting ? "..." : "IMPORT"}
+          </Button>
+        </div>
+      )}
 
       <div className="flex-1 p-4 overflow-auto flex flex-wrap content-start gap-6">
         {isLoading ? (
@@ -71,20 +182,37 @@ export function FolderWindow({ id: _id, folderType = "history" }: FolderWindowPr
             <div className="font-pixel text-xs text-vapor-rose-dark leading-relaxed">
               Please log in to view your {folderType}.
             </div>
-            <Button variant="vapor" className="font-pixel text-micro tracking-wide" onClick={() => openWindow({ id: "login-window", title: "LOGIN.EXE", componentType: "login", x: typeof window !== "undefined" ? window.innerWidth / 2 - 175 : 200, y: typeof window !== "undefined" ? window.innerHeight / 2 - 150 : 200, width: 350, height: 300 })}>
+            <Button
+              variant="vapor"
+              className="font-pixel text-micro tracking-wide"
+              onClick={() =>
+                openWindow({
+                  id: "login-window",
+                  title: "LOGIN.EXE",
+                  componentType: "login",
+                  x: typeof window !== "undefined" ? window.innerWidth / 2 - 175 : 200,
+                  y: typeof window !== "undefined" ? window.innerHeight / 2 - 175 : 200,
+                  width: 350,
+                  height: 350,
+                })
+              }
+            >
               LOGIN.EXE
             </Button>
           </div>
         ) : items.length === 0 ? (
           <div className="w-full text-center mt-10 text-vapor-rose-dark font-mono text-xs">
-            This folder is empty.
+            {normalizedQuery ? "No matching items." : "This folder is empty."}
           </div>
         ) : (
-          items.map(item => (
+          items.map((item) => (
             <div
               key={item.id}
               className="flex flex-col items-center gap-1 cursor-pointer w-20"
-              onClick={(e) => { e.stopPropagation(); setSelectedId(item.id); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedId(item.id);
+              }}
               onDoubleClick={(e) => {
                 e.stopPropagation();
                 openWindow({
@@ -95,7 +223,7 @@ export function FolderWindow({ id: _id, folderType = "history" }: FolderWindowPr
                   y: typeof window !== "undefined" ? Math.max(20, (window.innerHeight - 700) / 2 - 40) : 50,
                   width: 1000,
                   height: 700,
-                  props: { sessionId: item.id }
+                  props: { sessionId: item.id },
                 });
               }}
             >
