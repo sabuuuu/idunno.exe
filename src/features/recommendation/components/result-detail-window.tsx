@@ -53,7 +53,7 @@ export function ResultDetailWindow({ id, sessionId }: ResultDetailWindowProps) {
 
         {result && (
           <div className="p-4 flex justify-center w-full md:h-full md:min-h-0">
-            <ResultCard result={result} sessionId={sessionId} windowId={id} />
+            <ResultCard key={sessionId} result={result} sessionId={sessionId} windowId={id} />
           </div>
         )}
       </div>

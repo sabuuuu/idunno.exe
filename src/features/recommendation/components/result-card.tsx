@@ -149,7 +149,11 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
             </p>
           )}
           <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-vapor-rose/30">
-            <FeedbackButtons sessionId={sessionId} initialFeedback={result.feedback} />
+            <FeedbackButtons
+              key={sessionId}
+              sessionId={sessionId}
+              initialFeedback={result.feedback}
+            />
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="vapor"
