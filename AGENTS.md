@@ -1,4 +1,4 @@
-# Agent Configuration for NoSearch
+# Agent Configuration for Idonnu
 
 ## ⚠️ ENFORCEMENT NOTICE
 
@@ -10,14 +10,14 @@
 
 ## Project Overview
 
-**NoSearch** - A movie recommendation application that uses AI to suggest films based on user preferences. Features include question-based recommendation flow, server-side rendering for shareable results, and feedback collection.
+**Idonnu** - A movie, TV series, and anime recommendation application that uses AI (`gpt-4o`) to suggest one verified title based on user preferences. Features include a 5-question flow, server-side rendered shareable results, feedback/watchlist lists, accounts, and a retro Win98/vaporwave desktop UI.
 
 ## Purpose
 
-These rules ensure maintainability, safety, and developer velocity for the NoSearch platform.
+These rules ensure maintainability, safety, and developer velocity for the Idonnu platform.
 **MUST** rules are enforced by CI; **SHOULD** rules are strongly recommended.
 
-## Rule Taxonomy for NoSearch Code Configuration
+## Rule Taxonomy for Idonnu Code Configuration
 
 Each rule belongs to a category and is labeled with a prefix:
 
@@ -228,9 +228,15 @@ Each rule belongs to a category and is labeled with a prefix:
 │   │   └── ui/                         # shadcn/ui primitives
 │   │
 │   ├── lib/                            # shared utilities
+│   │   ├── analytics/                  # picks analytics queries
+│   │   ├── auth/                       # password hashing & session token crypto
 │   │   ├── db/                         # drizzle client & schema
-│   │   ├── llm/                        # LLM client & prompts
-│   │   └── tmdb/                       # TMDB client & queries
+│   │   ├── jikan/                      # Jikan v4 (MyAnimeList) client & queries
+│   │   ├── llm/                        # OpenAI client & prompts
+│   │   ├── omdb/                       # OMDB client & queries
+│   │   └── rate-limit.ts               # Upstash REST / in-memory rate limiter
+│   │
+│   ├── server/                         # shared server functions (auth, health, lists, analytics)
 │   │
 │   └── types/                          # shared TypeScript types
 │

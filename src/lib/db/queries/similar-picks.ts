@@ -9,7 +9,7 @@ export interface SimilarPick {
   rationale: string;
 }
 
-function extractAnswerTokens(answers: Record<string, string>): Set<string> {
+export function extractAnswerTokens(answers: Record<string, string>): Set<string> {
   const tokens = new Set<string>();
   for (const value of Object.values(answers)) {
     for (const part of value.split(",")) {

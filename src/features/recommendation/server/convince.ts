@@ -31,7 +31,12 @@ export const convinceMe = createServerFn({ method: "POST" })
       getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
       "unknown";
 
-    if (!checkRateLimit({ key: `convince:${ip}`, maxRequests: 10, windowMs: 60_000 })) {
+    const allowed = await checkRateLimit({
+      key: `convince:${ip}`,
+      maxRequests: 10,
+      windowMs: 60_000,
+    });
+    if (!allowed) {
       throw new Error("Too many requests. Please wait a minute and try again.");
     }
 

@@ -138,6 +138,7 @@ q1 → q2 → q3 → q4 → q5 → submitting
 | `FolderWindow.tsx` | Displays items in a folder (History, Faves, Watchlist). Requires login for Faves/Watchlist. |
 | `LoginWindow.tsx` | Renders a Win98-style login and registration window. |
 | `LogoutWindow.tsx` | Renders a Logout confirmation interface. |
+| `StatsWindow.tsx` | Displays aggregate recommendation analytics (`STATS.EXE`, requires login). |
 | `DisplayPropertiesWindow.tsx` | Wallpaper, color scheme theme, and background audio controls persisted in `localStorage`. |
 
 ---
@@ -155,7 +156,10 @@ q1 → q2 → q3 → q4 → q5 → submitting
 - `recommend.ts` — Calls GPT model, enforces JSON response format, validates output.
 
 ### `src/lib/rate-limit.ts`
-- In-memory sliding-window rate limiter keyed by IP (per-instance; swap for Redis/Upstash for multi-instance deployments).
+- Uses Upstash Redis REST API when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, falling back to an in-memory per-instance sliding window limiter.
+
+### `src/lib/auth/crypto.ts`
+- Password hashing (`scrypt` + legacy SHA-256 rehash check) and HMAC-SHA256 session token signing/verification.
 
 ### `src/lib/omdb/`
 - `client.ts` — Fetch wrapper using `OMDB_BASE_URL` and `OMDB_API_KEY` query param.
@@ -267,6 +271,8 @@ Browser                         Server                          External
 | `OMDB_API_KEY` | `src/lib/omdb/client.ts` | Free tier at omdbapi.com |
 | `OMDB_BASE_URL` | `src/lib/omdb/client.ts` | `https://www.omdbapi.com` |
 | `SESSION_SECRET` | `src/server/auth.ts` | Secret for HMAC-SHA256 signing `auth_session` cookies |
+| `UPSTASH_REDIS_REST_URL` | `src/lib/rate-limit.ts` | Optional — Upstash Redis REST URL for shared rate limiting |
+| `UPSTASH_REDIS_REST_TOKEN` | `src/lib/rate-limit.ts` | Optional — Upstash Redis REST token for shared rate limiting |
 | `VITE_APP_URL` | Client bundle | `http://localhost:3000` in dev |
 
 Jikan (MyAnimeList) requires no API key.

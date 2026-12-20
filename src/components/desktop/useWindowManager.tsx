@@ -4,7 +4,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 export interface WindowState {
   id: string;
   title: string;
-  componentType: "ask" | "result" | "aesthetic" | "generic" | "display" | "login" | "logout" | "folder" | "music" | "share" | "convince" | "result-detail";
+  componentType: "ask" | "result" | "aesthetic" | "generic" | "display" | "login" | "logout" | "folder" | "music" | "share" | "convince" | "result-detail" | "stats";
   props?: Record<string, unknown>;
   x: number;
   y: number;
@@ -119,7 +119,7 @@ function readDesktopState(): DesktopStoreState {
     const saved = localStorage.getItem("desktop_windows");
     const parsed: WindowState[] = saved ? JSON.parse(saved) : [];
     const validWindows = parsed
-      .filter((w) => ["aesthetic", "display", "login", "folder", "music"].includes(w.componentType))
+      .filter((w) => ["aesthetic", "display", "login", "folder", "music", "stats"].includes(w.componentType))
       .map((w) => ({
         ...w,
         y: Math.max(28, w.y ?? 28),
@@ -210,7 +210,7 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         const shouldAutoMaximize =
           typeof window !== "undefined" &&
           window.innerWidth < 768 &&
-          ["ask", "result", "generic", "result-detail"].includes(windowConfig.componentType);
+          ["ask", "result", "generic", "result-detail", "stats"].includes(windowConfig.componentType);
         const newWin: WindowState = {
           ...windowConfig,
           id: newId,

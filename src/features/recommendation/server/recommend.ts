@@ -16,13 +16,18 @@ import {
 
 const MAX_VERIFICATION_ATTEMPTS = 2;
 
-function enforceRecommendRateLimit() {
+async function enforceRecommendRateLimit() {
   const ip =
     getRequestIP({ xForwardedFor: true }) ??
     getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
     "unknown";
 
-  if (!checkRateLimit({ key: `recommend:${ip}`, maxRequests: 5, windowMs: 60_000 })) {
+  const allowed = await checkRateLimit({
+    key: `recommend:${ip}`,
+    maxRequests: 5,
+    windowMs: 60_000,
+  });
+  if (!allowed) {
     throw new Error("Too many requests. Please wait a minute and try again.");
   }
 }
@@ -113,14 +118,14 @@ async function generateAndPersistPick(
 export const recommend = createServerFn({ method: "POST" })
   .validator((data: unknown) => RecommendInputSchema.parse(data))
   .handler(async ({ data }): Promise<RecommendResult> => {
-    enforceRecommendRateLimit();
+    await enforceRecommendRateLimit();
     return generateAndPersistPick(data.answers, data.excludeTitles);
   });
 
 export const rerollPick = createServerFn({ method: "POST" })
   .validator((data: unknown) => RerollInputSchema.parse(data))
   .handler(async ({ data }): Promise<RecommendResult> => {
-    enforceRecommendRateLimit();
+    await enforceRecommendRateLimit();
     const [existing] = await db
       .select({ answers: picks.answers, resultTitle: picks.resultTitle })
       .from(picks)

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Settings } from "lucide-react";
+import { BarChart3, Settings } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { useWindowManager, WindowManagerProvider } from "./useWindowManager";
 import { Window } from "./Window";
@@ -9,6 +9,7 @@ import { DesktopIcon } from "./DesktopIcon";
 import { FolderWindow } from "~/features/desktop-apps/FolderWindow";
 import { LoginWindow } from "~/features/desktop-apps/LoginWindow";
 import { LogoutWindow } from "~/features/desktop-apps/LogoutWindow";
+import { StatsWindow } from "~/features/desktop-apps/StatsWindow";
 import { getSessionUserServerFn } from "~/server/auth";
 import { useQuery } from "@tanstack/react-query";
 import { DisplayPropertiesWindow } from "./DisplayPropertiesWindow";
@@ -114,6 +115,24 @@ function BottomNav() {
           title="Display Properties"
         >
           <Settings size={12} className="text-vapor-dark" />
+        </Button>
+        <Button
+          variant="vapor"
+          onClick={() => {
+            openWindow({
+              id: "stats-window",
+              title: "STATS.EXE",
+              componentType: "stats",
+              x: typeof window !== "undefined" ? window.innerWidth / 2 - 260 : 180,
+              y: typeof window !== "undefined" ? window.innerHeight / 2 - 210 : 100,
+              width: 520,
+              height: 420,
+            });
+          }}
+          className="w-6 h-6 flex items-center justify-center p-0 bg-vapor-muted"
+          title="Recommendation Stats"
+        >
+          <BarChart3 size={12} className="text-vapor-dark" />
         </Button>
         {user && (
           <Button
@@ -239,6 +258,7 @@ function DesktopContent({ children }: { children: React.ReactNode }) {
                 sessionId={win.props?.sessionId as string}
               />
             )}
+            {win.componentType === "stats" && <StatsWindow />}
           </Window>
         ))}
 

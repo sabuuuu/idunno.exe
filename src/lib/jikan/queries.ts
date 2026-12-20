@@ -14,15 +14,11 @@ export async function fetchAnimeById(malId: number): Promise<JikanAnime> {
   return response.data;
 }
 
-// Search by title + year instead of trusting an LLM-guessed mal_id.
-export async function searchAnimeByTitle(
+export function pickBestAnimeMatch(
+  candidates: JikanAnime[],
   title: string,
   year?: number,
-): Promise<JikanAnime> {
-  const query = new URLSearchParams({ q: title, limit: "5", sfw: "true" });
-  const response = await jikanFetch<JikanAnimeSearchResponse>(`/anime?${query}`);
-  const candidates = response.data ?? [];
-
+): JikanAnime {
   if (candidates.length === 0) {
     throw new Error(`Jikan: no anime found for "${title}"`);
   }
@@ -55,4 +51,14 @@ export async function searchAnimeByTitle(
   }
 
   return best.candidate;
+}
+
+// Search by title + year instead of trusting an LLM-guessed mal_id.
+export async function searchAnimeByTitle(
+  title: string,
+  year?: number,
+): Promise<JikanAnime> {
+  const query = new URLSearchParams({ q: title, limit: "5", sfw: "true" });
+  const response = await jikanFetch<JikanAnimeSearchResponse>(`/anime?${query}`);
+  return pickBestAnimeMatch(response.data ?? [], title, year);
 }

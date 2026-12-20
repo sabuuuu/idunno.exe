@@ -1,4 +1,6 @@
-# NoSearch — build plan
+# Idonnu — build plan
+
+> Historical plan from initial prototyping (`NoSearch`, Anthropic, TMDB, Supabase). For the current stack (`Idonnu`, OpenAI `gpt-4o`, OMDB/Jikan, Neon Postgres), see [CONTEXT.md](../CONTEXT.md).
 
 ## overview
 
