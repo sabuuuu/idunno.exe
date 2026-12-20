@@ -3,10 +3,11 @@ import { useWindowManager } from "~/components/desktop/useWindowManager";
 import { Button } from "~/components/ui/button";
 import { toPng, toBlob } from "html-to-image";
 import toast from "react-hot-toast";
-import { Save, Copy } from "lucide-react";
+import { Save, Copy, Link2, Share2 } from "lucide-react";
 
 interface ShareDialogProps {
   id: string;
+  sessionId?: string;
   targetWindowId?: string;
   title: string;
   year: string;
@@ -39,6 +40,7 @@ function getCaptureTarget(targetWindowId: string) {
 
 export function ShareDialog({
   id,
+  sessionId,
   targetWindowId = "result-window",
   title,
   year: _year,
@@ -47,6 +49,12 @@ export function ShareDialog({
   malId: _malId,
 }: ShareDialogProps) {
   const { closeWindow } = useWindowManager();
+  const shareUrl =
+    sessionId && typeof window !== "undefined"
+      ? `${window.location.origin}/result/${sessionId}`
+      : null;
+  const canNativeShare =
+    Boolean(shareUrl) && typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const handleDownload = async () => {
     const target = getCaptureTarget(targetWindowId);
@@ -90,6 +98,29 @@ export function ShareDialog({
     }
   };
 
+  const handleCopyLink = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Share link copied!");
+    } catch {
+      toast.error("Could not copy link.");
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!shareUrl || !canNativeShare) return;
+    try {
+      await navigator.share({
+        title: `${title} — Idonnu`,
+        text: `Check out this recommendation: ${title}`,
+        url: shareUrl,
+      });
+    } catch {
+      // User dismissed native share sheet.
+    }
+  };
+
   return (
     <div className="flex flex-col items-center justify-between p-4 h-full bg-vapor-cream text-vapor-dark font-sans select-none">
       <div className="w-full flex-1 flex flex-col items-center justify-center gap-4 text-center">
@@ -101,12 +132,34 @@ export function ShareDialog({
             RECOMMENDATION.EXE
           </p>
           <p className="font-sans text-xs leading-relaxed text-vapor-dark opacity-90">
-            Export the complete recommendation window.
+            Share the link or export the complete recommendation window.
           </p>
         </div>
       </div>
 
       <div className="w-full flex flex-col gap-2 mt-4 pt-3 border-t border-dashed border-vapor-rose/30">
+        {shareUrl && (
+          <div className="flex justify-center gap-2 w-full">
+            <Button
+              variant="vapor"
+              onClick={handleCopyLink}
+              className="flex-1 font-pixel text-micro tracking-wide uppercase h-10 px-3 bg-vapor-muted border border-vapor-dark shadow-win98-out flex items-center justify-center gap-1.5"
+            >
+              <Link2 size={12} className="shrink-0" />
+              COPY LINK
+            </Button>
+            {canNativeShare && (
+              <Button
+                variant="vapor"
+                onClick={handleNativeShare}
+                className="flex-1 font-pixel text-micro tracking-wide uppercase h-10 px-3 bg-vapor-rose text-vapor-cream border border-vapor-dark shadow-win98-out flex items-center justify-center gap-1.5"
+              >
+                <Share2 size={12} className="shrink-0" />
+                SHARE
+              </Button>
+            )}
+          </div>
+        )}
         <div className="flex justify-center gap-2 w-full">
           <Button
             variant="vapor"

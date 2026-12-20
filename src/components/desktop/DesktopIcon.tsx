@@ -48,7 +48,7 @@ export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleCl
 
     document.body.style.userSelect = "none";
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
       const next = {
         x: Math.max(0, e.clientX - dragOffset.x),
         y: Math.max(0, e.clientY - dragOffset.y),
@@ -57,7 +57,7 @@ export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleCl
       setDragPosition(next);
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       if (dragPositionRef.current) {
         localStorage.setItem(`icon_pos_${id}`, JSON.stringify(dragPositionRef.current));
       }
@@ -66,36 +66,38 @@ export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleCl
       for (const listener of iconListeners) listener();
     };
 
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
+    document.addEventListener("pointermove", handlePointerMove);
+    document.addEventListener("pointerup", handlePointerUp);
+    document.addEventListener("pointercancel", handlePointerUp);
     return () => {
       document.body.style.userSelect = "";
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
+      document.removeEventListener("pointermove", handlePointerMove);
+      document.removeEventListener("pointerup", handlePointerUp);
+      document.removeEventListener("pointercancel", handlePointerUp);
     };
   }, [isDragging, dragOffset, id]);
 
   useEffect(() => {
     if (!isSelected) return;
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: PointerEvent) => {
       if (iconRef.current && !iconRef.current.contains(e.target as Node)) {
         setIsSelected(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () => document.removeEventListener("pointerdown", handleClickOutside);
   }, [isSelected]);
 
   return (
     <div
       ref={iconRef}
-      className="absolute flex flex-col items-center gap-1 cursor-pointer"
+      className="absolute flex flex-col items-center gap-1 cursor-pointer touch-none"
       style={{
         left: position.x,
         top: position.y,
         width: "64px",
       }}
-      onMouseDown={(e) => {
+      onPointerDown={(e) => {
         setIsSelected(true);
         const rect = iconRef.current!.getBoundingClientRect();
         setDragOffset({ x: e.clientX - rect.left, y: e.clientY - rect.top });

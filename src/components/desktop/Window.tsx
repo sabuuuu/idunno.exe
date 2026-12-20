@@ -14,7 +14,7 @@ export function Window({ window: win, children }: { window: WindowState; childre
 
     document.body.style.userSelect = "none";
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
       if (isDragging) {
         const newX = e.clientX - dragOffset.x;
         // Prevent dragging the title bar behind the topbar.
@@ -28,17 +28,19 @@ export function Window({ window: win, children }: { window: WindowState; childre
       }
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       setIsDragging(false);
       setIsResizing(false);
     };
 
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
+    document.addEventListener("pointermove", handlePointerMove);
+    document.addEventListener("pointerup", handlePointerUp);
+    document.addEventListener("pointercancel", handlePointerUp);
     return () => {
       document.body.style.userSelect = "";
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
+      document.removeEventListener("pointermove", handlePointerMove);
+      document.removeEventListener("pointerup", handlePointerUp);
+      document.removeEventListener("pointercancel", handlePointerUp);
     };
   }, [isDragging, isResizing, dragOffset, win.id, updateWindowPosition, updateWindowSize]);
 
@@ -68,10 +70,10 @@ export function Window({ window: win, children }: { window: WindowState; childre
         boxShadow: "var(--shadow-out), 2px 2px 10px rgba(0,0,0,0.5)",
         border: "1px solid var(--vapor-dark)",
       }}
-      onMouseDown={() => focusWindow(win.id)}
+      onPointerDown={() => focusWindow(win.id)}
     >
       <header
-        className="flex items-center justify-between px-1 gap-2 m-0.5"
+        className="flex items-center justify-between px-1 gap-2 m-0.5 touch-none"
         style={{
           height: "22px",
           backgroundColor: win.isFocused ? undefined : "var(--vapor-muted)",
@@ -79,7 +81,7 @@ export function Window({ window: win, children }: { window: WindowState; childre
           boxShadow: "var(--shadow-out)",
         }}
         onDoubleClick={() => toggleMaximize(win.id)}
-        onMouseDown={(e) => {
+        onPointerDown={(e) => {
           if (win.isMaximized) return;
           setIsDragging(true);
           const rect = windowRef.current!.getBoundingClientRect();
@@ -101,7 +103,7 @@ export function Window({ window: win, children }: { window: WindowState; childre
             {win.title}
           </span>
         </div>
-        <div className="flex items-center gap-0.5 shrink-0" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-0.5 shrink-0" onPointerDown={(e) => e.stopPropagation()}>
           {CHROME_ACTIONS.map(({ label, glyph, onClick }) => (
             <Button
               key={label}
@@ -126,8 +128,8 @@ export function Window({ window: win, children }: { window: WindowState; childre
       </div>
       {!win.isMaximized && (
         <div
-          className="absolute bottom-0 right-0 w-3 h-3 cursor-se-resize flex items-end justify-end p-0.5"
-          onMouseDown={(e) => {
+          className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize touch-none flex items-end justify-end p-0.5"
+          onPointerDown={(e) => {
             e.stopPropagation();
             setIsResizing(true);
             focusWindow(win.id);

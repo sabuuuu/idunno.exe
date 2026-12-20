@@ -209,6 +209,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                     width: 420,
                     height: 380,
                     props: {
+                      sessionId,
                       targetWindowId: windowId,
                       title: result.title,
                       year: result.year,
@@ -221,6 +222,20 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                 className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
               >
                 SHARE CARD
+              </Button>
+
+              <Button
+                asChild
+                variant="vapor"
+                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+              >
+                <a
+                  href={`https://www.justwatch.com/us/search?q=${encodeURIComponent(result.title)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WATCH?
+                </a>
               </Button>
 
               <Button

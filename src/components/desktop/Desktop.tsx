@@ -29,7 +29,7 @@ function TopBar() {
         </span>
       </div>
 
-      <div className="flex gap-1 ml-2 mr-auto font-pixel">
+      <div className="hidden sm:flex gap-1 ml-2 mr-auto font-pixel">
         <Button variant="vapor" className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out">File</Button>
         <Button variant="vapor" className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out">Edit</Button>
         <Button variant="vapor" className="h-5 text-micro text-vapor-dark cursor-pointer px-1.5 bg-vapor-muted shadow-win98-out">View</Button>
@@ -172,7 +172,7 @@ function BottomNav() {
                   focusWindow(win.id);
                 }
               }}
-              className={`flex items-center gap-1.5 h-[26px] px-2 min-w-0 shrink-0 max-w-[150px] ${isActive ? 'bg-vapor-rose shadow-win98-active' : 'bg-vapor-muted shadow-win98-out'}`}
+              className={`flex items-center gap-1.5 h-[26px] px-1.5 sm:px-2 min-w-0 shrink-0 max-w-[100px] sm:max-w-[150px] ${isActive ? 'bg-vapor-rose shadow-win98-active' : 'bg-vapor-muted shadow-win98-out'}`}
             >
               <span className={`truncate font-pixel text-micro tracking-wide ${isActive ? 'text-vapor-cream' : 'text-vapor-dark'}`}>
                 {win.title}
@@ -238,6 +238,7 @@ function DesktopContent({ children }: { children: React.ReactNode }) {
             {win.componentType === "share" && (
               <ShareDialog
                 id={win.id}
+                sessionId={win.props?.sessionId as string | undefined}
                 targetWindowId={win.props?.targetWindowId as string | undefined}
                 title={win.props?.title as string}
                 year={win.props?.year as string}

@@ -8,18 +8,24 @@ import { seo } from "~/utils/seo";
 
 export const Route = createFileRoute("/result/$sessionId")({
   loader: ({ params }) => getResult({ data: params.sessionId }),
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? seo({
-          title: `${loaderData.title} — Idonnu`,
-          description: loaderData.rationale || loaderData.plot,
-          image: loaderData.poster || undefined,
-        })
-      : seo({
-          title: "Pick Result — Idonnu",
-          description: "Your personalized recommendation from Idonnu.",
-        }),
-  }),
+  head: ({ loaderData, params }) => {
+    const baseUrl = import.meta.env.VITE_APP_URL?.replace(/\/$/, "");
+    const url = baseUrl ? `${baseUrl}/result/${params.sessionId}` : undefined;
+    return {
+      meta: loaderData
+        ? seo({
+            title: `${loaderData.title} — Idonnu`,
+            description: loaderData.rationale || loaderData.plot,
+            image: loaderData.poster || undefined,
+            url,
+          })
+        : seo({
+            title: "Pick Result — Idonnu",
+            description: "Your personalized recommendation from Idonnu.",
+            url,
+          }),
+    };
+  },
   component: ResultPage,
   errorComponent: ResultErrorBoundary,
   notFoundComponent: ResultNotFound,

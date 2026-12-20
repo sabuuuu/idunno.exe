@@ -71,6 +71,10 @@ export function useWindowManager() {
 }
 
 function withDefaultAestheticWindows(existing: WindowState[]): WindowState[] {
+  if (typeof window !== "undefined" && window.innerWidth < 768) {
+    return existing;
+  }
+
   const result = [...existing];
   let maxZ = result.reduce((max, w) => Math.max(max, w.zIndex), 10);
 
