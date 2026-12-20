@@ -10,7 +10,9 @@ export class OmdbNotFoundError extends Error {
 
 export async function omdbFetch<T>(params: Record<string, string>): Promise<T> {
   const query = new URLSearchParams({ ...params, apikey: API_KEY });
-  const response = await fetch(`${BASE_URL}?${query}`);
+  const response = await fetch(`${BASE_URL}?${query}`, {
+    signal: AbortSignal.timeout(5000),
+  });
 
   if (!response.ok) {
     throw new Error(`OMDB request failed: ${response.status}`);

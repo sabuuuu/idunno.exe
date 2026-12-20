@@ -1,12 +1,15 @@
 const JIKAN_BASE_URL = "https://api.jikan.moe/v4";
-const RETRY_AFTER_MS = 1000;
-const MAX_RETRIES = 3;
+const RETRY_AFTER_MS = 500;
+const MAX_RETRIES = 2;
+const REQUEST_TIMEOUT_MS = 4000;
 
 export async function jikanFetch<T>(path: string): Promise<T> {
   let attempt = 0;
 
   while (attempt < MAX_RETRIES) {
-    const response = await fetch(`${JIKAN_BASE_URL}${path}`);
+    const response = await fetch(`${JIKAN_BASE_URL}${path}`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
 
     if (response.status === 429) {
       attempt++;

@@ -5,8 +5,9 @@ import { getSessionUserServerFn } from "~/server/auth";
 import { db } from "~/lib/db";
 import { picks } from "~/lib/db/schema";
 import { getRecommendation } from "~/lib/llm/recommend";
+import { OmdbNotFoundError } from "~/lib/omdb/client";
 import { searchOmdbTitle } from "~/lib/omdb/queries";
-import { searchAnimeByTitle } from "~/lib/jikan/queries";
+import { AnimeNotFoundError, searchAnimeByTitle } from "~/lib/jikan/queries";
 import { checkPickConstraints } from "~/lib/llm/constraints";
 import { checkRateLimit } from "~/lib/rate-limit";
 import {
@@ -81,8 +82,14 @@ async function generateAndPersistPick(
           genre: anime.genres.map((g) => g.name).join(", "),
           rating: anime.score ? String(anime.score) : "N/A",
         };
-      } catch {
-        excluded.push(llmResult.title);
+      } catch (err) {
+        if (err instanceof AnimeNotFoundError) {
+          excluded.push(llmResult.title);
+        } else {
+          throw err instanceof Error
+            ? err
+            : new Error("Anime metadata service is temporarily unavailable. Please try again.");
+        }
       }
     } else {
       try {
@@ -98,8 +105,14 @@ async function generateAndPersistPick(
           genre: omdb.Genre,
           rating: omdb.imdbRating,
         };
-      } catch {
-        excluded.push(llmResult.title);
+      } catch (err) {
+        if (err instanceof OmdbNotFoundError) {
+          excluded.push(llmResult.title);
+        } else {
+          throw err instanceof Error
+            ? err
+            : new Error("Movie/TV metadata service is temporarily unavailable. Please try again.");
+        }
       }
     }
 

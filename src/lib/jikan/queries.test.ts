@@ -18,10 +18,10 @@ function makeAnime(overrides: Partial<JikanAnime>): JikanAnime {
 }
 
 describe("pickBestAnimeMatch", () => {
-  it("prefers exact title and year match", () => {
+  it("prefers exact title and year match even with year suffix", () => {
     const candidates = [
-      makeAnime({ mal_id: 10, title: "Hunter x Hunter", year: 1999 }),
-      makeAnime({ mal_id: 20, title: "Hunter x Hunter", year: 2011 }),
+      makeAnime({ mal_id: 10, title: "Hunter x Hunter", title_english: "Hunter x Hunter", year: 1999 }),
+      makeAnime({ mal_id: 20, title: "HUNTER×HUNTER (2011)", title_english: "Hunter x Hunter (2011)", year: 2011 }),
       makeAnime({ mal_id: 30, title: "Hunter x Hunter Movie", year: 2013 }),
     ];
 
