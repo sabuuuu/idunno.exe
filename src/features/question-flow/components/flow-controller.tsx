@@ -73,7 +73,7 @@ export function FlowController({
   const currentQuestion = filterQuestionForType(rawQuestion, selectedType);
 
   return (
-    <div className="flex flex-col items-center gap-6 w-full max-w-[600px] z-10">
+    <div className="flex flex-col items-center gap-3 sm:gap-6 w-full max-w-[600px] min-w-0 z-10">
 
       <ProgressDots total={questions.length} current={currentIndex} />
 
@@ -89,7 +89,7 @@ export function FlowController({
       />
 
       {isLastQuestion && (
-        <div className="w-full px-6 -mt-2 flex flex-col gap-1.5">
+        <div className="w-full px-3 sm:px-6 -mt-1 flex flex-col gap-1.5">
           <label
             htmlFor="mood-note"
             className="font-pixel text-micro tracking-wider uppercase text-vapor-rose-dark"
@@ -108,7 +108,7 @@ export function FlowController({
         </div>
       )}
 
-      <p className="font-retro text-lg text-vapor-rose-dark">
+      <p className="hidden sm:block font-retro text-lg text-vapor-rose-dark">
         use arrow keys or click to select
       </p>
     </div>

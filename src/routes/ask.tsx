@@ -65,7 +65,7 @@ function AskPage() {
       width={700}
       height={700}
     >
-      <main className="relative flex flex-col items-center justify-center p-4 min-h-full">
+      <main className="relative flex flex-col items-center justify-start sm:justify-center p-2 sm:p-4 min-h-full w-full overflow-x-hidden">
         <FlowController
           questions={questions}
           onComplete={handleComplete}

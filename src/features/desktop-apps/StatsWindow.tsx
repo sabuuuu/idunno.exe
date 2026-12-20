@@ -84,7 +84,7 @@ export function StatsWindow() {
           <div className="font-pixel text-micro text-vapor-rose-dark">SEEN</div>
           <div className="mt-1 font-retro text-3xl leading-none">{stats.alreadySeenCount}</div>
         </div>
-        <div className="border border-vapor-dark bg-white p-2 shadow-win98-in">
+        <div className="col-span-2 sm:col-span-1 border border-vapor-dark bg-white p-2 shadow-win98-in">
           <div className="font-pixel text-micro text-vapor-rose-dark">HIT RATE</div>
           <div className="mt-1 font-retro text-3xl leading-none">{stats.positivePct}%</div>
         </div>

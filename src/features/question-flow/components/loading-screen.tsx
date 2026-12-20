@@ -82,14 +82,14 @@ export function LoadingScreen() {
       >
         <WindowTitleBar label="loading.exe" />
 
-        <div className="flex flex-col items-center gap-8 px-8 py-12 bg-vapor-cream">
+        <div className="flex flex-col items-center gap-6 sm:gap-8 px-4 py-8 sm:px-8 sm:py-12 bg-vapor-cream">
           <PixelHourglass />
 
           <div className="text-center">
-            <p className="font-retro text-5xl tracking-widest leading-none text-vapor-rose">
+            <p className="font-retro text-3xl sm:text-5xl tracking-widest leading-none text-vapor-rose">
               PROCESSING...
             </p>
-            <p className="mt-2 font-retro text-[22px] text-vapor-rose-dark">
+            <p className="mt-2 font-retro text-lg sm:text-[22px] text-vapor-rose-dark">
               finding your perfect movie match
             </p>
           </div>

@@ -44,7 +44,7 @@ export function DisplayPropertiesWindow() {
   const [activeTab, setActiveTab] = useState<"background" | "appearance" | "audio">("background");
 
   return (
-    <div className="flex flex-col h-full bg-vapor-cream text-vapor-dark p-2 font-sans text-sm">
+    <div className="flex flex-col h-full overflow-y-auto bg-vapor-cream text-vapor-dark p-2 font-sans text-sm">
 
       <div className="flex gap-1 border-b border-vapor-dark mb-4">
         <Button
@@ -76,15 +76,15 @@ export function DisplayPropertiesWindow() {
             <p className="text-xs mb-3 text-vapor-dark opacity-80">Select a background picture for your desktop.</p>
           </div>
 
-          <div className="flex gap-4 h-48">
-            <div className="w-1/2 overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:h-48">
+            <div className="w-full sm:w-1/2 max-h-40 sm:max-h-none overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
               {WALLPAPERS.map((wp) => {
                 const isSelected = wallpaperSrc === wp.src;
                 return (
                   <Button
                     key={wp.label}
                     variant="ghost"
-                    className={`h-auto rounded-none justify-start w-full text-left px-2 py-1 flex items-center gap-2 hover:bg-vapor-rose-dark hover:text-white ${isSelected ? "bg-vapor-rose-dark text-white" : "bg-transparent text-vapor-dark"}`}
+                    className={`h-auto rounded-none justify-start w-full text-left whitespace-normal px-2 py-1.5 flex items-center gap-2 hover:bg-vapor-rose-dark hover:text-white ${isSelected ? "bg-vapor-rose-dark text-white" : "bg-transparent text-vapor-dark"}`}
                     onClick={() => setWallpaperSrc(wp.src)}
                   >
                     <span className="text-xs font-mono">
@@ -96,7 +96,7 @@ export function DisplayPropertiesWindow() {
               })}
             </div>
 
-            <div className="w-1/2 flex items-center justify-center flex-col gap-2">
+            <div className="w-full sm:w-1/2 flex items-center justify-center flex-col gap-2">
               <div className="relative w-32 h-24 border-2 border-vapor-dark bg-vapor-pink flex items-center justify-center overflow-hidden shadow-pixel">
                 {wallpaperSrc ? (
                   <img src={wallpaperSrc} alt="Preview" className="w-full h-full object-cover" />
@@ -121,15 +121,15 @@ export function DisplayPropertiesWindow() {
             <p className="text-xs mb-3 text-vapor-dark opacity-80">Select a color scheme for your retro desktop.</p>
           </div>
 
-          <div className="flex gap-4 h-48">
-            <div className="w-1/2 overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:h-48">
+            <div className="w-full sm:w-1/2 max-h-40 sm:max-h-none overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
               {THEMES.map((t) => {
                 const isSelected = theme === t.id;
                 return (
                   <Button
                     key={t.id}
                     variant="ghost"
-                    className={`h-auto rounded-none justify-start w-full text-left px-2 py-1 flex items-center gap-2 hover:bg-vapor-rose-dark hover:text-white ${isSelected ? "bg-vapor-rose-dark text-white" : "bg-transparent text-vapor-dark"}`}
+                    className={`h-auto rounded-none justify-start w-full text-left whitespace-normal px-2 py-1.5 flex items-center gap-2 hover:bg-vapor-rose-dark hover:text-white ${isSelected ? "bg-vapor-rose-dark text-white" : "bg-transparent text-vapor-dark"}`}
                     onClick={() => setTheme(t.id)}
                   >
                     <span className="text-xs font-mono">
@@ -141,7 +141,7 @@ export function DisplayPropertiesWindow() {
               })}
             </div>
 
-            <div className="w-1/2 flex items-center justify-center flex-col gap-2">
+            <div className="w-full sm:w-1/2 flex items-center justify-center flex-col gap-2">
               <div className="relative w-32 h-24 border-2 border-vapor-dark bg-vapor-pink flex flex-col items-center justify-between p-2 shadow-pixel overflow-hidden">
                 <div className="w-full bg-vapor-cream border border-vapor-dark flex flex-col">
                   <div className="bg-linear-to-r from-vapor-rose-dark to-vapor-rose text-white text-[6px] px-1 py-0.5 flex justify-between font-pixel">
@@ -181,15 +181,15 @@ export function DisplayPropertiesWindow() {
             <p className="text-xs mb-3 text-vapor-dark opacity-80">Select a background track for your desktop.</p>
           </div>
 
-          <div className="flex gap-4 h-48">
-            <div className="w-1/2 overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:h-48">
+            <div className="w-full sm:w-1/2 max-h-40 sm:max-h-none overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
               {AUDIO_TRACKS.map((track) => {
                 const isSelected = bgAudioUrl === track.src;
                 return (
                   <Button
                     key={track.label}
                     variant="ghost"
-                    className={`h-auto rounded-none justify-start w-full text-left px-2 py-1 flex items-center gap-2 hover:bg-vapor-rose-dark hover:text-white ${isSelected ? "bg-vapor-rose-dark text-white" : "bg-transparent text-vapor-dark"}`}
+                    className={`h-auto rounded-none justify-start w-full text-left whitespace-normal px-2 py-1.5 flex items-center gap-2 hover:bg-vapor-rose-dark hover:text-white ${isSelected ? "bg-vapor-rose-dark text-white" : "bg-transparent text-vapor-dark"}`}
                     onClick={() => setBgAudioUrl(track.src)}
                   >
                     <span className="text-xs font-mono">
@@ -201,7 +201,7 @@ export function DisplayPropertiesWindow() {
               })}
             </div>
 
-            <div className="w-1/2 flex items-center justify-center flex-col gap-4">
+            <div className="w-full sm:w-1/2 flex items-center justify-center flex-col gap-3 sm:gap-4">
               <div className="relative w-32 h-20 border-2 border-vapor-dark bg-vapor-pink flex items-center justify-center overflow-hidden flex-col gap-2 shadow-pixel">
                 {bgAudioUrl ? (
                   <>

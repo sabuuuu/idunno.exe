@@ -87,15 +87,15 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
               <img
                 src={result.poster}
                 alt={`${result.title} poster`}
-                className="block w-auto h-auto max-w-full max-h-[60vh] md:max-h-full object-contain border-2 border-vapor-rose p-1 bg-white shadow-[0_0_15px_rgba(183,110,121,0.2)] grayscale-20 transition-all duration-500 hover:grayscale-0"
+                className="block w-auto h-auto max-w-full max-h-[38vh] md:max-h-full object-contain border-2 border-vapor-rose p-1 bg-white shadow-[0_0_15px_rgba(183,110,121,0.2)] grayscale-20 transition-all duration-500 hover:grayscale-0"
               />
             </div>
           </div>
         )}
-        <div className="flex flex-col gap-3 p-4 flex-1 min-w-0 md:min-h-0 md:h-full md:overflow-y-auto bg-[rgba(252,249,248,0.5)]">
+        <div className="flex flex-col gap-3 p-3 sm:p-4 flex-1 min-w-0 md:min-h-0 md:h-full md:overflow-y-auto bg-[rgba(252,249,248,0.5)]">
           <div className="flex flex-col gap-2">
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="leading-none uppercase font-retro text-[32px] text-vapor-rose-dark">
+            <div className="flex items-start justify-between gap-2 sm:gap-3">
+              <h1 className="leading-none uppercase font-retro text-[24px] sm:text-[32px] text-vapor-rose-dark wrap-break-word min-w-0">
                 {result.title}
               </h1>
               {result.year && result.year !== "N/A" && (
@@ -148,13 +148,15 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
               {result.plot}
             </p>
           )}
-          <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-vapor-rose/30">
-            <FeedbackButtons
-              key={sessionId}
-              sessionId={sessionId}
-              initialFeedback={result.feedback}
-            />
-            <div className="flex flex-wrap gap-2">
+          <div className="mt-auto pt-3 sm:pt-4 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-2 border-t border-dashed border-vapor-rose/30">
+            <div className="flex justify-center sm:justify-start">
+              <FeedbackButtons
+                key={sessionId}
+                sessionId={sessionId}
+                initialFeedback={result.feedback}
+              />
+            </div>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
               <Button
                 variant="vapor"
                 onClick={async () => {
@@ -171,7 +173,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                     toast.error((e as Error).message || "Failed to update watchlist");
                   }
                 }}
-                className={`font-pixel text-micro tracking-wide uppercase h-12 px-3 ${isWatchlisted ? "bg-vapor-rose text-vapor-cream" : "bg-vapor-muted"}`}
+                className={`font-pixel text-micro tracking-wide uppercase h-9 sm:h-11 px-2 sm:px-3 ${isWatchlisted ? "bg-vapor-rose text-vapor-cream" : "bg-vapor-muted"}`}
               >
                 {isWatchlisted ? "✓ WATCHLIST" : "+ WATCHLIST"}
               </Button>
@@ -190,7 +192,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                     props: { sessionId }
                   });
                 }}
-                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+                className="font-pixel text-micro tracking-wide uppercase h-9 sm:h-11 px-2 sm:px-3 bg-vapor-muted"
               >
                 CONVINCE ME
               </Button>
@@ -219,7 +221,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                     }
                   });
                 }}
-                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+                className="font-pixel text-micro tracking-wide uppercase h-9 sm:h-11 px-2 sm:px-3 bg-vapor-muted"
               >
                 SHARE CARD
               </Button>
@@ -227,7 +229,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
               <Button
                 asChild
                 variant="vapor"
-                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+                className="font-pixel text-micro tracking-wide uppercase h-9 sm:h-11 px-2 sm:px-3 bg-vapor-muted"
               >
                 <a
                   href={`https://www.justwatch.com/us/search?q=${encodeURIComponent(result.title)}`}
@@ -241,7 +243,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
               <Button
                 asChild
                 variant="vapor"
-                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+                className="font-pixel text-micro tracking-wide uppercase h-9 sm:h-11 px-2 sm:px-3 bg-vapor-muted"
               >
                 <a
                   href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${result.title} ${result.year && result.year !== "N/A" ? result.year : ""} official trailer`)}`}
@@ -256,7 +258,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                 variant="vapor"
                 disabled={isRerolling}
                 onClick={() => handleReroll()}
-                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+                className="font-pixel text-micro tracking-wide uppercase h-9 sm:h-11 px-2 sm:px-3 bg-vapor-muted"
               >
                 {isRerolling ? "PICKING..." : "TRY ANOTHER"}
               </Button>
@@ -264,7 +266,7 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
               <Button
                 variant="vapor"
                 onClick={() => navigate({ to: "/ask" })}
-                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+                className="col-span-2 sm:col-span-1 font-pixel text-micro tracking-wide uppercase h-9 sm:h-11 px-2 sm:px-3 bg-vapor-rose text-vapor-cream"
               >
                 NEW PICK
               </Button>

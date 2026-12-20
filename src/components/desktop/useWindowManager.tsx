@@ -222,7 +222,7 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         const shouldAutoMaximize =
           typeof window !== "undefined" &&
           window.innerWidth < 768 &&
-          ["ask", "result", "generic", "result-detail", "stats"].includes(windowConfig.componentType);
+          windowConfig.componentType !== "aesthetic";
         const newWin: WindowState = {
           ...windowConfig,
           id: newId,

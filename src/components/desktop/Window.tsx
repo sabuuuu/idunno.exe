@@ -47,7 +47,7 @@ export function Window({ window: win, children }: { window: WindowState; childre
   if (win.isMinimized) return null;
 
   const style: React.CSSProperties = win.isMaximized
-    ? { top: 28, left: 0, width: "100%", height: "calc(100% - 72px)", zIndex: win.zIndex }
+    ? { zIndex: win.zIndex }
     : { top: win.y, left: win.x, width: win.width, height: win.height, zIndex: win.zIndex };
 
   const CHROME_ACTIONS = [
@@ -63,7 +63,11 @@ export function Window({ window: win, children }: { window: WindowState; childre
   return (
     <div
       ref={windowRef}
-      className={`absolute flex flex-col`}
+      className={`absolute flex flex-col ${
+        win.isMaximized
+          ? "top-[calc(34px+env(safe-area-inset-top))] left-2 right-2 bottom-[calc(50px+env(safe-area-inset-bottom))] md:top-[28px] md:left-0 md:right-0 md:bottom-[44px]"
+          : ""
+      }`}
       style={{
         ...style,
         backgroundColor: "var(--vapor-pink)",

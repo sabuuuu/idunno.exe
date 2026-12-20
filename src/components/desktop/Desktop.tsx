@@ -22,7 +22,7 @@ function TopBar() {
   const navigate = useNavigate();
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-1 gap-2 h-[28px] bg-vapor-pink shadow-win98-out">
+    <header className="fixed top-0 left-0 right-0 z-50 flex items-end pb-1 px-1 gap-1.5 sm:gap-2 h-[calc(28px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] bg-vapor-pink shadow-win98-out">
       <div
         className="flex items-center gap-2 flex-1 min-w-0 h-5 px-2 select-none shadow-win98-active bg-linear-to-r from-vapor-rose-dark to-vapor-rose"
       >
@@ -110,7 +110,7 @@ function BottomNav() {
   });
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-1 px-1 h-[44px] bg-vapor-pink shadow-win98-out">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-1 px-1 h-[calc(44px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-vapor-pink shadow-win98-out">
       <Button
         variant="vapor"
         className="flex items-center gap-1.5 shrink-0 h-6 px-2 bg-vapor-rose"
@@ -167,7 +167,7 @@ function BottomNav() {
               height: 420,
             });
           }}
-          className="w-6 h-6 flex items-center justify-center p-0 bg-vapor-muted"
+          className="hidden sm:flex w-6 h-6 items-center justify-center p-0 bg-vapor-muted"
           title="Recommendation Stats"
         >
           <BarChart3 size={12} className="text-vapor-dark" />
@@ -237,7 +237,7 @@ function DesktopContent({ children }: { children: React.ReactNode }) {
         <img
           src={wallpaperSrc}
           alt="Desktop Wallpaper"
-          className="absolute inset-0 w-full h-full object-fill z-0"
+          className="fixed inset-0 w-full h-full object-cover object-center z-0 pointer-events-none"
         />
       )}
       <div className="crt-overlay" aria-hidden="true" />
@@ -254,7 +254,7 @@ function DesktopContent({ children }: { children: React.ReactNode }) {
       <TopBar />
 
       <div
-        className="absolute inset-0 overflow-hidden pt-[28px] pb-[44px]"
+        className="fixed inset-0 overflow-hidden pt-[calc(28px+env(safe-area-inset-top))] pb-[calc(44px+env(safe-area-inset-bottom))]"
       >
         <div className="scanline-beam" aria-hidden="true" />
 
