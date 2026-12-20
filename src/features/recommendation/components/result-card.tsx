@@ -75,35 +75,22 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
   const hasPoster = Boolean(result.poster && result.poster !== "N/A");
 
   return (
-    <div className="w-full relative overflow-hidden max-w-[896px] bg-vapor-cream">
+    <div className="w-full relative overflow-hidden max-w-[896px] bg-vapor-cream md:h-full md:flex md:flex-col">
       <div className="scanline-beam" aria-hidden="true" />
 
-
-
-      <div className="flex flex-col md:flex-row relative z-10">
+      <div className="flex flex-col md:flex-row relative z-10 md:flex-1 md:min-h-0">
         {hasPoster && (
-          <div className="w-full md:w-1/2 p-3 flex flex-col items-center justify-center gap-2 border-r-2 border-vapor-rose/20">
-            <div className="relative w-full border-2 border-vapor-rose p-1 bg-white">
-              <div
-                className="absolute inset-0 pointer-events-none shadow-[inset_0_0_15px_rgba(183,110,121,0.3)]"
-              />
+          <div className="w-full md:w-1/2 p-3 flex flex-col items-center justify-center gap-2 border-b-2 md:border-b-0 md:border-r-2 border-vapor-rose/20 md:h-full md:min-h-0 md:shrink-0 md:overflow-hidden">
+            <div className="w-full flex-1 min-h-0 flex items-center justify-center overflow-hidden">
               <img
                 src={result.poster}
                 alt={`${result.title} poster`}
-                className="w-full object-cover aspect-2/3 block grayscale-20 transition-all duration-500 hover:grayscale-0"
+                className="block w-auto h-auto max-w-full max-h-[60vh] md:max-h-full object-contain border-2 border-vapor-rose p-1 bg-white shadow-[0_0_15px_rgba(183,110,121,0.2)] grayscale-20 transition-all duration-500 hover:grayscale-0"
               />
-            </div>
-            <div className="flex gap-2">
-              {[0, 1, 2, 3].map((i) => (
-                <span
-                  key={i}
-                  className={`inline-block w-2 h-2 border border-vapor-rose-dark ${i === 0 ? "bg-vapor-rose-dark" : "bg-transparent"}`}
-                />
-              ))}
             </div>
           </div>
         )}
-        <div className="flex flex-col gap-3 p-4 flex-1 bg-[rgba(252,249,248,0.5)]">
+        <div className="flex flex-col gap-3 p-4 flex-1 min-w-0 md:min-h-0 md:h-full md:overflow-y-auto bg-[rgba(252,249,248,0.5)]">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3">
               <h1 className="leading-none uppercase font-retro text-[32px] text-vapor-rose-dark">

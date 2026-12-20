@@ -45,8 +45,8 @@ function ResultPage() {
       width={1000}
       height={750}
     >
-      <main className="relative flex flex-col items-center justify-center p-4 min-h-full">
-        <div className="z-10 w-full flex justify-center">
+      <main className="relative flex flex-col items-center justify-center p-4 min-h-full md:h-full md:overflow-hidden">
+        <div className="z-10 w-full flex justify-center md:h-full md:min-h-0">
           <ResultCard result={result} sessionId={sessionId} />
         </div>
       </main>

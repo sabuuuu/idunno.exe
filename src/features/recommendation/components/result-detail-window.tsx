@@ -24,7 +24,7 @@ export function ResultDetailWindow({ id, sessionId }: ResultDetailWindowProps) {
         <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Help</span>
       </div>
 
-      <div className="flex-1 overflow-auto select-text">
+      <div className="flex-1 overflow-auto md:overflow-hidden select-text">
         {isLoading && (
           <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 text-vapor-rose-dark select-none">
             <Loader2 className="animate-spin" size={24} />
@@ -44,7 +44,7 @@ export function ResultDetailWindow({ id, sessionId }: ResultDetailWindowProps) {
         )}
 
         {result && (
-          <div className="p-4 flex justify-center w-full">
+          <div className="p-4 flex justify-center w-full md:h-full md:min-h-0">
             <ResultCard result={result} sessionId={sessionId} windowId={id} />
           </div>
         )}
