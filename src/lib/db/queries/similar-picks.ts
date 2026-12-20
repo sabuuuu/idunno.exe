@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { db } from "~/lib/db";
 import { picks } from "~/lib/db/schema";
 
@@ -75,9 +75,9 @@ export async function fetchExcludedTitles(
   const condition = userId
     ? and(
         isNotNull(picks.resultTitle),
-        or(eq(picks.feedback, -1), eq(picks.userId, userId)),
+        or(inArray(picks.feedback, [-1, 0]), eq(picks.userId, userId)),
       )
-    : and(isNotNull(picks.resultTitle), eq(picks.feedback, -1));
+    : and(isNotNull(picks.resultTitle), inArray(picks.feedback, [-1, 0]));
 
   const rows = await db
     .select({ resultTitle: picks.resultTitle })

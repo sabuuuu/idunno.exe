@@ -251,10 +251,15 @@ Browser                         Server                          External
 | `answers` | `jsonb` | `{ [questionId]: selectedOption }` where options are comma-separated strings |
 | `result_imdb_id` | `text` | IMDB ID for movies/TV (nullable) |
 | `result_mal_id` | `integer` | MyAnimeList ID for anime (nullable) |
-| `result_title` | `text` | Title from LLM |
+| `result_title` | `text` | Title from LLM (verified canonical title) |
 | `result_type` | `text` | `"movie"` \| `"tv"` \| `"anime"` |
+| `result_year` | `text` | Cached release year from OMDB/Jikan (nullable) |
+| `result_poster` | `text` | Cached poster URL from OMDB/Jikan (nullable) |
+| `result_plot` | `text` | Cached plot/synopsis from OMDB/Jikan (nullable) |
+| `result_genre` | `text` | Cached comma-separated genres (nullable) |
+| `result_rating` | `text` | Cached IMDB/MAL rating (nullable) |
 | `rationale` | `text` | LLM's explanation |
-| `feedback` | `smallint` | `1` = thumbs up, `-1` = thumbs down, `null` = no feedback (indexed via `picks_feedback_idx`) |
+| `feedback` | `smallint` | `1` = thumbs up, `0` = already seen, `-1` = thumbs down, `null` = no feedback (indexed via `picks_feedback_idx`) |
 | `convince_pitch` | `text` | Cached 3-sentence persuasion pitch from `convinceMe` (nullable) |
 | `in_watchlist` | `boolean` | `true` = saved to watchlist, `false` = default |
 | `created_at` | `timestamp` | Auto-set on insert |

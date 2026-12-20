@@ -156,28 +156,27 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
           )}
           <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-vapor-rose/30">
             <FeedbackButtons sessionId={sessionId} initialFeedback={result.feedback} />
-            <div className="flex gap-2">
-              {!isWatchlisted && (
-                <Button
-                  variant="vapor"
-                  onClick={async () => {
-                    if (!user) {
-                      openWindow({ id: "login-window", title: "LOGIN.EXE", componentType: "login", x: typeof window !== "undefined" ? window.innerWidth / 2 - 175 : 200, y: typeof window !== "undefined" ? window.innerHeight / 2 - 150 : 200, width: 350, height: 300 });
-                      return;
-                    }
-                    try {
-                      await toggleWatchlist({ data: { sessionId, inWatchlist: true } });
-                      toast.success("Added to watchlist");
-                      setIsWatchlisted(true);
-                    } catch (e) {
-                      toast.error((e as Error).message || "Failed to add to watchlist");
-                    }
-                  }}
-                  className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
-                >
-                  + WATCHLIST
-                </Button>
-              )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="vapor"
+                onClick={async () => {
+                  if (!user) {
+                    openWindow({ id: "login-window", title: "LOGIN.EXE", componentType: "login", x: typeof window !== "undefined" ? window.innerWidth / 2 - 175 : 200, y: typeof window !== "undefined" ? window.innerHeight / 2 - 175 : 200, width: 350, height: 350 });
+                    return;
+                  }
+                  const nextState = !isWatchlisted;
+                  try {
+                    await toggleWatchlist({ data: { sessionId, inWatchlist: nextState } });
+                    toast.success(nextState ? "Added to watchlist" : "Removed from watchlist");
+                    setIsWatchlisted(nextState);
+                  } catch (e) {
+                    toast.error((e as Error).message || "Failed to update watchlist");
+                  }
+                }}
+                className={`font-pixel text-micro tracking-wide uppercase h-12 px-3 ${isWatchlisted ? "bg-vapor-rose text-vapor-cream" : "bg-vapor-muted"}`}
+              >
+                {isWatchlisted ? "✓ WATCHLIST" : "+ WATCHLIST"}
+              </Button>
 
               <Button
                 variant="vapor"

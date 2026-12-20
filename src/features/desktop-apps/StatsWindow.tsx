@@ -67,7 +67,7 @@ export function StatsWindow() {
 
   return (
     <div className="flex h-full flex-col gap-4 overflow-auto bg-vapor-cream p-4 font-sans text-xs text-vapor-dark">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <div className="border border-vapor-dark bg-white p-2 shadow-win98-in">
           <div className="font-pixel text-micro text-vapor-rose-dark">TOTAL</div>
           <div className="mt-1 font-retro text-3xl leading-none">{stats.total}</div>
@@ -79,6 +79,10 @@ export function StatsWindow() {
         <div className="border border-vapor-dark bg-white p-2 shadow-win98-in">
           <div className="font-pixel text-micro text-vapor-rose-dark">DISLIKED</div>
           <div className="mt-1 font-retro text-3xl leading-none">{stats.negativeCount}</div>
+        </div>
+        <div className="border border-vapor-dark bg-white p-2 shadow-win98-in">
+          <div className="font-pixel text-micro text-vapor-rose-dark">SEEN</div>
+          <div className="mt-1 font-retro text-3xl leading-none">{stats.alreadySeenCount}</div>
         </div>
         <div className="border border-vapor-dark bg-white p-2 shadow-win98-in">
           <div className="font-pixel text-micro text-vapor-rose-dark">HIT RATE</div>

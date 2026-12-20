@@ -30,6 +30,24 @@ export const getResult = createServerFn({ method: "GET" })
 
     const type = pick.resultType as "movie" | "tv" | "anime";
 
+    if (pick.resultTitle && pick.resultPlot !== null && pick.resultYear !== null) {
+      return {
+        title: pick.resultTitle,
+        year: pick.resultYear,
+        poster: pick.resultPoster ?? "",
+        plot: pick.resultPlot,
+        genre: pick.resultGenre ?? "",
+        rating: pick.resultRating ?? "N/A",
+        type,
+        rationale: pick.rationale ?? "",
+        convincePitch: pick.convincePitch,
+        imdbId: pick.resultImdbId,
+        malId: pick.resultMalId,
+        inWatchlist: pick.inWatchlist,
+        feedback: pick.feedback,
+      };
+    }
+
     if (type === "anime") {
       if (!pick.resultMalId) {
         throw new Error("Anime result is missing its MyAnimeList ID.");

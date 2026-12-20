@@ -18,17 +18,21 @@ function getSessionSecret(): string | null {
   return secret && secret.length > 0 ? secret : null;
 }
 
+const LoginInputSchema = z.object({
+  username: z.string().trim().min(1),
+  password: z.string().min(1),
+  mode: z.enum(["signin", "signup"]).default("signin"),
+});
+
 export const loginServerFn = createServerFn({ method: "POST" })
-  .validator((data: { username: string; password: string }) =>
-    z.object({ username: z.string().trim().min(1), password: z.string().min(1) }).parse(data),
-  )
+  .validator((data: unknown) => LoginInputSchema.parse(data))
   .handler(async ({ data }) => {
     const secret = getSessionSecret();
     if (!secret) {
       throw new Error("SESSION_SECRET environment variable is not configured.");
     }
 
-    const { username, password } = data;
+    const { username, password, mode } = data;
 
     let user = await db.query.users.findFirst({
       where: eq(users.username, username),
@@ -36,7 +40,10 @@ export const loginServerFn = createServerFn({ method: "POST" })
 
     let isNewUser = false;
 
-    if (user) {
+    if (mode === "signin") {
+      if (!user) {
+        throw new Error("No account found with that username.");
+      }
       const { valid, needsRehash } = await verifyPassword(password, user.passwordHash);
       if (!valid) {
         throw new Error("Invalid password.");
@@ -49,6 +56,12 @@ export const loginServerFn = createServerFn({ method: "POST" })
           .where(eq(users.id, user.id));
       }
     } else {
+      if (password.length < 6) {
+        throw new Error("Password must be at least 6 characters.");
+      }
+      if (user) {
+        throw new Error("Username is already taken.");
+      }
       const passwordHash = await hashPassword(password);
       const [newUser] = await db
         .insert(users)
