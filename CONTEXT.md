@@ -261,8 +261,8 @@ Browser                         Server                          External
 
 | Variable | Used by | Notes |
 |---|---|---|
-| `DATABASE_URL` | Drizzle runtime client | Transaction pooler, port 6543 |
-| `DIRECT_URL` | drizzle-kit migrations | Direct connection, port 5432 |
+| `DATABASE_URL` | Drizzle runtime client | Neon pooled connection string |
+| `DATABASE_URL_UNPOOLED` | drizzle-kit migrations | Neon direct/unpooled connection string (falls back to `DIRECT_URL`) |
 | `OPENAI_API_KEY` | `src/lib/llm/client.ts` | GPT Model key |
 | `OMDB_API_KEY` | `src/lib/omdb/client.ts` | Free tier at omdbapi.com |
 | `OMDB_BASE_URL` | `src/lib/omdb/client.ts` | `https://www.omdbapi.com` |

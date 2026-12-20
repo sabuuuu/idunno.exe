@@ -5,7 +5,7 @@ export default defineConfig({
   out: "./drizzle/migrations",
   dialect: "postgresql",
   dbCredentials: {
-    // drizzle-kit uses DIRECT_URL (port 5432) to run migrations
-    url: process.env.DIRECT_URL!,
+    // Prefer Neon's unpooled URL for migrations, falling back to legacy DIRECT_URL.
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DIRECT_URL!,
   },
 });
