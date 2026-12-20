@@ -1,21 +1,85 @@
+import { asc, eq } from "drizzle-orm";
 import { openai } from "./client";
-import { buildPrompt } from "./prompt";
+import { buildPrompt, type OrderedQuestion } from "./prompt";
 import { LlmResponseSchema, type LlmResponse } from "~/types/llm";
-import { fetchSimilarPositivePicks } from "~/lib/db/queries/similar-picks";
+import { db } from "~/lib/db";
+import { questions } from "~/lib/db/schema";
+import {
+  fetchExcludedTitles,
+  fetchSimilarPositivePicks,
+} from "~/lib/db/queries/similar-picks";
 
 const MODEL = "gpt-4o";
 
+const DEFAULT_LABELS = [
+  "Content type",
+  "Vibe",
+  "Time available",
+  "Era / language",
+  "Avoid",
+];
+
+const RECOMMENDATION_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "type", "year", "rationale"],
+  properties: {
+    title: { type: "string" },
+    type: { type: "string", enum: ["movie", "tv", "anime"] },
+    year: { type: "integer" },
+    rationale: { type: "string" },
+  },
+} as const;
+
+export interface GetRecommendationOptions {
+  userId?: string | null;
+  excludeTitles?: string[];
+}
+
 export async function getRecommendation(
   answers: Record<string, string>,
+  options: GetRecommendationOptions = {},
 ): Promise<LlmResponse> {
-  const examples = await fetchSimilarPositivePicks(answers).catch(() => []);
+  const [questionRows, examples, dbExcluded] = await Promise.all([
+    db
+      .select({ id: questions.id, order: questions.order, text: questions.text })
+      .from(questions)
+      .where(eq(questions.active, true))
+      .orderBy(asc(questions.order))
+      .catch(() => []),
+    fetchSimilarPositivePicks(answers).catch(() => []),
+    fetchExcludedTitles(options.userId).catch(() => []),
+  ]);
 
-  const { system, user } = buildPrompt(answers, examples);
+  const orderedQuestions: OrderedQuestion[] = questionRows.map((row) => ({
+    id: row.id,
+    order: row.order,
+    label: DEFAULT_LABELS[row.order - 1] ?? row.text,
+  }));
+
+  const excludedTitles = Array.from(
+    new Set([...(options.excludeTitles ?? []), ...dbExcluded]),
+  );
+
+  const { system, user } = buildPrompt(
+    answers,
+    orderedQuestions,
+    examples,
+    excludedTitles,
+  );
 
   const response = await openai.chat.completions.create({
     model: MODEL,
+    temperature: 0.7,
     max_tokens: 512,
-    response_format: { type: "json_object" },
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: "recommendation",
+        strict: true,
+        schema: RECOMMENDATION_JSON_SCHEMA,
+      },
+    },
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },

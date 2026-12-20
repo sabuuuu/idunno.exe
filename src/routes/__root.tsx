@@ -15,6 +15,9 @@ import { healthCheck } from "~/server/health";
 import appCss from "~/styles/app.css?url";
 import { seo } from "~/utils/seo";
 
+const SW_REGISTER_SCRIPT =
+  "if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }); }";
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, staleTime: 30_000 },
@@ -27,6 +30,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#8a4853" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Idonnu" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       ...seo({
         title: "Idonnu — find something worth watching",
         description:
@@ -35,6 +43,8 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "manifest", href: "/site.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       {
         rel: "preconnect",
         href: "https://fonts.googleapis.com",
@@ -82,6 +92,7 @@ function RootDocument({ children: _children }: { children: React.ReactNode }) {
             }}
           />
         </QueryClientProvider>
+        <script dangerouslySetInnerHTML={{ __html: SW_REGISTER_SCRIPT }} />
         <Scripts />
       </body>
     </html>

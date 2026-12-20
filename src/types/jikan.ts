@@ -17,3 +17,7 @@ export interface JikanAnime {
 export interface JikanAnimeResponse {
   data: JikanAnime;
 }
+
+export interface JikanAnimeSearchResponse {
+  data: JikanAnime[];
+}

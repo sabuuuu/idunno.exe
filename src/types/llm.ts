@@ -1,21 +1,10 @@
 import { z } from "zod";
 
-const LlmMovieTvSchema = z.object({
+export const LlmResponseSchema = z.object({
   title: z.string().min(1),
-  type: z.enum(["movie", "tv"]),
+  type: z.enum(["movie", "tv", "anime"]),
+  year: z.number().int().min(1900).max(2030),
   rationale: z.string().min(1),
 });
-
-const LlmAnimeSchema = z.object({
-  mal_id: z.number().int().positive(),
-  title: z.string().min(1),
-  type: z.literal("anime"),
-  rationale: z.string().min(1),
-});
-
-export const LlmResponseSchema = z.discriminatedUnion("type", [
-  LlmMovieTvSchema,
-  LlmAnimeSchema,
-]);
 
 export type LlmResponse = z.infer<typeof LlmResponseSchema>;

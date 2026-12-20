@@ -4,9 +4,22 @@ import { getResult } from "~/features/recommendation/server/result";
 import { ErrorWindow } from "~/components/ErrorWindow";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { WindowPortal } from "~/components/desktop/WindowPortal";
+import { seo } from "~/utils/seo";
 
 export const Route = createFileRoute("/result/$sessionId")({
   loader: ({ params }) => getResult({ data: params.sessionId }),
+  head: ({ loaderData }) => ({
+    meta: loaderData
+      ? seo({
+          title: `${loaderData.title} — Idonnu`,
+          description: loaderData.rationale || loaderData.plot,
+          image: loaderData.poster || undefined,
+        })
+      : seo({
+          title: "Pick Result — Idonnu",
+          description: "Your personalized recommendation from Idonnu.",
+        }),
+  }),
   component: ResultPage,
   errorComponent: ResultErrorBoundary,
   notFoundComponent: ResultNotFound,

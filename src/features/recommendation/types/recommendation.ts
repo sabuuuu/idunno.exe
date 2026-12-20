@@ -2,9 +2,14 @@ import { z } from "zod";
 
 export const RecommendInputSchema = z.object({
   answers: z.record(z.string(), z.string()),
+  excludeTitles: z.array(z.string()).max(20).optional(),
 });
 
 export type RecommendInput = z.infer<typeof RecommendInputSchema>;
+
+export const RerollInputSchema = z.object({
+  sessionId: z.string().uuid(),
+});
 
 export interface RecommendResult {
   sessionId: string;

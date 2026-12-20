@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, or } from "drizzle-orm";
 import { db } from "~/lib/db";
 import { picks } from "~/lib/db/schema";
 
@@ -62,7 +62,41 @@ export async function fetchSimilarPositivePicks(
       }
       return { pick: p, overlap };
     })
+    .filter(({ overlap }) => overlap > 0)
     .sort((a, b) => b.overlap - a.overlap)
     .slice(0, limit)
     .map(({ pick }) => pick);
+}
+
+export async function fetchExcludedTitles(
+  userId?: string | null,
+  limit = 15,
+): Promise<string[]> {
+  const condition = userId
+    ? and(
+        isNotNull(picks.resultTitle),
+        or(eq(picks.feedback, -1), eq(picks.userId, userId)),
+      )
+    : and(isNotNull(picks.resultTitle), eq(picks.feedback, -1));
+
+  const rows = await db
+    .select({ resultTitle: picks.resultTitle })
+    .from(picks)
+    .where(condition)
+    .orderBy(desc(picks.createdAt))
+    .limit(limit * 2);
+
+  const seen = new Set<string>();
+  const titles: string[] = [];
+  for (const row of rows) {
+    const title = row.resultTitle?.trim();
+    if (!title) continue;
+    const key = title.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    titles.push(title);
+    if (titles.length >= limit) break;
+  }
+
+  return titles;
 }

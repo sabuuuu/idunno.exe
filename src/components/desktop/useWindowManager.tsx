@@ -207,12 +207,16 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         }
 
         const newId = windowConfig.id || `win-${Date.now()}`;
+        const shouldAutoMaximize =
+          typeof window !== "undefined" &&
+          window.innerWidth < 768 &&
+          ["ask", "result", "generic", "result-detail"].includes(windowConfig.componentType);
         const newWin: WindowState = {
           ...windowConfig,
           id: newId,
           zIndex: newZIndex,
           isMinimized: false,
-          isMaximized: false,
+          isMaximized: shouldAutoMaximize,
           isFocused: true,
         };
         return {

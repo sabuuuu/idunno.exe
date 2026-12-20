@@ -12,6 +12,25 @@ interface FlowControllerProps {
   isPending?: boolean;
 }
 
+const TV_ONLY_TIME_OPTIONS = new Set(["A few episodes (2–4)", "I'm ready to binge"]);
+const MOVIE_ONLY_TIME_OPTIONS = new Set(["Under 90 minutes", "A proper 2-hour film"]);
+
+function filterQuestionForType(question: Question, selectedType?: string): Question {
+  if (question.order !== 3 || !selectedType) return question;
+
+  if (selectedType === "A movie (live-action)") {
+    const filtered = question.options.filter((opt) => !TV_ONLY_TIME_OPTIONS.has(opt));
+    return filtered.length > 0 ? { ...question, options: filtered } : question;
+  }
+
+  if (selectedType === "A TV series (live-action)" || selectedType === "Anime") {
+    const filtered = question.options.filter((opt) => !MOVIE_ONLY_TIME_OPTIONS.has(opt));
+    return filtered.length > 0 ? { ...question, options: filtered } : question;
+  }
+
+  return question;
+}
+
 export function FlowController({
   questions,
   onComplete,
@@ -36,8 +55,12 @@ export function FlowController({
     return <LoadingScreen />;
   }
 
-  const currentQuestion = questions[currentIndex];
-  if (!currentQuestion) return null;
+  const rawQuestion = questions[currentIndex];
+  if (!rawQuestion) return null;
+
+  const firstQuestionId = questions[0]?.id;
+  const selectedType = firstQuestionId ? answers[firstQuestionId]?.[0] : undefined;
+  const currentQuestion = filterQuestionForType(rawQuestion, selectedType);
 
   return (
     <div className="flex flex-col items-center gap-8 w-full max-w-[600px] z-10">

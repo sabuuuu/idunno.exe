@@ -4,8 +4,9 @@ import type { MediaResult } from "~/features/recommendation/types/recommendation
 import { Button } from "~/components/ui/button";
 import { toggleWatchlist } from "~/features/feedback/server/feedback";
 import toast from "react-hot-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { getSessionUserServerFn } from "~/server/auth";
+import { rerollPick } from "~/features/recommendation/server/recommend";
 import { useWindowManager } from "~/components/desktop/useWindowManager";
 import React from "react";
 
@@ -45,6 +46,30 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
   const { data: user } = useQuery({
     queryKey: ["session-user"],
     queryFn: () => getSessionUserServerFn(),
+  });
+  const { mutate: handleReroll, isPending: isRerolling } = useMutation({
+    mutationFn: () => rerollPick({ data: { sessionId } }),
+    onSuccess: (nextPick) => {
+      try {
+        const existing = JSON.parse(localStorage.getItem("idunno_history") || "[]");
+        const entry = {
+          id: nextPick.sessionId,
+          title: nextPick.title,
+          resultImdbId: nextPick.imdbId,
+          resultMalId: nextPick.malId,
+          type: nextPick.type,
+          rationale: nextPick.rationale,
+          createdAt: new Date().toISOString(),
+        };
+        localStorage.setItem("idunno_history", JSON.stringify([entry, ...existing]));
+      } catch {
+        // Ignore storage quota errors when recording local history.
+      }
+      navigate({ to: "/result/$sessionId", params: { sessionId: nextPick.sessionId } });
+    },
+    onError: (err) => {
+      toast.error(err.message || "Could not generate another pick.");
+    },
   });
   const [isWatchlisted, setIsWatchlisted] = React.useState(result.inWatchlist ?? false);
   const hasPoster = Boolean(result.poster && result.poster !== "N/A");
@@ -197,6 +222,15 @@ export function ResultCard({ result, sessionId, windowId = "result-window" }: Re
                 className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
               >
                 SHARE CARD
+              </Button>
+
+              <Button
+                variant="vapor"
+                disabled={isRerolling}
+                onClick={() => handleReroll()}
+                className="font-pixel text-micro tracking-wide uppercase h-12 px-3 bg-vapor-muted"
+              >
+                {isRerolling ? "PICKING..." : "TRY ANOTHER"}
               </Button>
 
               <Button
