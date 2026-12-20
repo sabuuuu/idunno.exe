@@ -2,7 +2,7 @@ import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Settings } from "lucide-react";
 import { Button } from "~/components/ui/button";
-import { useWindowManager, WindowManagerProvider, type WindowState } from "./useWindowManager";
+import { useWindowManager, WindowManagerProvider } from "./useWindowManager";
 import { Window } from "./Window";
 import { AestheticWindow } from "./AestheticWindow";
 import { DesktopIcon } from "./DesktopIcon";
@@ -38,25 +38,24 @@ function TopBar() {
   );
 }
 
-function TaskbarClock() {
-  const [time, setTime] = React.useState("");
-  const [mounted, setMounted] = React.useState(false);
+function formatClockTime() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
 
-  React.useEffect(() => {
-    setMounted(true);
-    setTime(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-    const t = setInterval(() => {
-      setTime(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-    }, 10_000);
-    return () => clearInterval(t);
-  }, []);
+function subscribeToClock(onStoreChange: () => void) {
+  const timer = setInterval(onStoreChange, 10_000);
+  return () => clearInterval(timer);
+}
+
+function TaskbarClock() {
+  const time = React.useSyncExternalStore(subscribeToClock, formatClockTime, () => "00:00");
 
   return (
     <div
       className="flex items-center justify-center px-3 h-full shrink-0 min-w-[60px] shadow-win98-in"
     >
       <span className="font-pixel text-[8px] text-vapor-dark tracking-wider">
-        {mounted ? time : "00:00"}
+        {time}
       </span>
     </div>
   );
@@ -173,58 +172,6 @@ function BottomNav() {
 
 function DesktopContent({ children }: { children: React.ReactNode }) {
   const { windows, openWindow, wallpaperSrc, bgAudioUrl, bgAudioVolume } = useWindowManager();
-  const [initialized, setInitialized] = React.useState(false);
-
-  const { data: user } = useQuery({
-    queryKey: ["session-user"],
-    queryFn: () => getSessionUserServerFn(),
-  });
-
-  React.useEffect(() => {
-    if (initialized) return;
-
-    // Default aesthetic windows
-    const saved = localStorage.getItem("desktop_windows");
-    let hasAesthetic1 = false;
-    let hasAesthetic2 = false;
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        hasAesthetic1 = parsed.some((w: WindowState) => w.id === "aesthetic-1");
-        hasAesthetic2 = parsed.some((w: WindowState) => w.id === "aesthetic-2");
-      } catch {
-        // ignore
-      }
-    }
-
-    if (!hasAesthetic1) {
-      openWindow({
-        id: "aesthetic-1",
-        title: "SUNSET.GIF",
-        componentType: "aesthetic",
-        x: 100,
-        y: 40,
-        width: 320,
-        height: 260,
-        props: { src: "/images/retro2.jpg" },
-      });
-    }
-
-    if (!hasAesthetic2) {
-      openWindow({
-        id: "aesthetic-2",
-        title: "KITTY.JPG",
-        componentType: "aesthetic",
-        x: typeof window !== "undefined" ? window.innerWidth - 340 : 500,
-        y: 400,
-        width: 260,
-        height: 220,
-        props: { src: "/images/retro1.png" },
-      });
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInitialized(true);
-  }, [initialized, openWindow]);
 
   return (
     <>
@@ -254,17 +201,15 @@ function DesktopContent({ children }: { children: React.ReactNode }) {
       >
         <div className="scanline-beam" aria-hidden="true" />
 
-        {/* Desktop Icons */}
         <DesktopIcon id="icon-faves" label="FAVES.DIR" iconSrc="/folder.png" defaultX={20} defaultY={20} onDoubleClick={() => openWindow({ id: "faves-folder", title: "FAVES.DIR", componentType: "folder", x: 100, y: 100, width: 400, height: 400, props: { folderType: "faves" } })} />
         <DesktopIcon id="icon-watchlist" label="WATCHLIST.DIR" iconSrc="/folder.png" defaultX={20} defaultY={100} onDoubleClick={() => openWindow({ id: "watchlist-folder", title: "WATCHLIST.DIR", componentType: "folder", x: 150, y: 150, width: 400, height: 400, props: { folderType: "watchlist" } })} />
         <DesktopIcon id="icon-history" label="HISTORY.DIR" iconSrc="/folder.png" defaultX={20} defaultY={180} onDoubleClick={() => openWindow({ id: "history-folder", title: "HISTORY.DIR", componentType: "folder", x: 200, y: 200, width: 400, height: 300, props: { folderType: "history" } })} />
 
-        {/* Windows Rendering */}
         {windows.map((win) => (
           <Window key={win.id} window={win}>
             {win.componentType === "aesthetic" && (
               <AestheticWindow
-                src={win.id === "aesthetic-1" ? "/images/retro1.png" : win.id === "aesthetic-2" ? "/images/retro2.jpg" : (win.props?.src as string) || ""}
+                src={(win.props?.src as string) || (win.id === "aesthetic-1" ? "/images/retro2.jpg" : win.id === "aesthetic-2" ? "/images/retro1.png" : "")}
               />
             )}
             {win.componentType === "display" && <DisplayPropertiesWindow />}
@@ -274,6 +219,7 @@ function DesktopContent({ children }: { children: React.ReactNode }) {
             {win.componentType === "share" && (
               <ShareDialog
                 id={win.id}
+                targetWindowId={win.props?.targetWindowId as string | undefined}
                 title={win.props?.title as string}
                 year={win.props?.year as string}
                 type={win.props?.type as "movie" | "tv" | "anime"}

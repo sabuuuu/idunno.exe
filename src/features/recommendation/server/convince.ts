@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "~/lib/db";
 import { picks } from "~/lib/db/schema";
 import { openai } from "~/lib/llm/client";
+import { checkRateLimit } from "~/lib/rate-limit";
 
 export const convinceMe = createServerFn({ method: "POST" })
   .validator((data: { sessionId: string }) => {
@@ -24,10 +26,18 @@ export const convinceMe = createServerFn({ method: "POST" })
       return { pitch: pick.convincePitch };
     }
 
-    // Prepare prompt
+    const ip =
+      getRequestIP({ xForwardedFor: true }) ??
+      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
+      "unknown";
+
+    if (!checkRateLimit({ key: `convince:${ip}`, maxRequests: 10, windowMs: 60_000 })) {
+      throw new Error("Too many requests. Please wait a minute and try again.");
+    }
+
     const contentLabel = pick.resultType ? pick.resultType.toUpperCase() : "TITLE";
-    const userAnswers = Object.entries(pick.answers || {})
-      .map(([qId, val]) => `- Preference: ${val}`)
+    const userAnswers = Object.values(pick.answers || {})
+      .map((val) => `- Preference: ${val}`)
       .join("\n");
 
     const prompt = `You are a film oracle and a highly enthusiastic hype-person. The user was recommended the ${contentLabel} "${pick.resultTitle}" based on their answers.
@@ -55,7 +65,6 @@ Write a highly energetic, persuasive, 3-sentence sales pitch to convince the use
       throw new Error("LLM failed to generate a sales pitch.");
     }
 
-    // Save back to DB
     await db
       .update(picks)
       .set({ convincePitch: pitch })

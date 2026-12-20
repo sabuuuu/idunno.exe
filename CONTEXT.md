@@ -78,6 +78,8 @@ q1 → q2 → q3 → q4 → q5 → submitting
   - Plot paragraph.
   - `FeedbackButtons` at the bottom.
   - `+ WATCHLIST` button to save the recommendation to the user's watchlist (requires logging in).
+  - `CONVINCE ME` button to open `PITCH.TXT` with an LLM-generated 3-sentence sales pitch (cached in `picks.convince_pitch`).
+  - `SHARE CARD` button to open `SHARE.EXE` and download/copy a PNG screenshot of the result window.
   - `NEW PICK` button to start over back to `/ask`.
 
 **Error states:**
@@ -105,10 +107,15 @@ q1 → q2 → q3 → q4 → q5 → submitting
 
 | File | Responsibility |
 |---|---|
-| `server/recommend.ts` | `recommend` server fn — validates input → LLM → OMDB/Jikan → DB insert → returns `sessionId` |
+| `server/recommend.ts` | `recommend` server fn — rate-limits (5/min/IP) → validates input → LLM → OMDB/Jikan → DB insert → returns `sessionId` |
 | `server/result.ts` | `getResult` server fn — DB lookup → OMDB/Jikan fetch → returns `MediaResult` |
+| `server/convince.ts` | `convinceMe` server fn — returns cached `convince_pitch` or rate-limits (10/min/IP), calls GPT-4o, and persists pitch |
 | `hooks/use-recommend.ts` | TanStack Query mutation wrapping `recommend` server fn |
-| `components/result-card.tsx` | Full result display card with poster, metadata badges, rationale, plot, and list controls |
+| `hooks/use-convince-me.ts` | TanStack Query mutation wrapping `convinceMe` server fn |
+| `components/result-card.tsx` | Full result display card with poster, metadata badges, rationale, plot, and list/share/pitch controls |
+| `components/convince-window.tsx` | Notepad-style window displaying the generated persuasion pitch |
+| `components/result-detail-window.tsx` | Desktop window for viewing a saved pick from History/Faves/Watchlist |
+| `components/share-dialog.tsx` | Exports the target result window (`targetWindowId`) as a PNG download or clipboard image |
 | `types/recommendation.ts` | `RecommendInputSchema`, `RecommendResult`, `MediaResult` |
 
 ---
@@ -117,20 +124,21 @@ q1 → q2 → q3 → q4 → q5 → submitting
 
 | File | Responsibility |
 |---|---|
-| `server/feedback.ts` | `submitFeedback` & `toggleWatchlist` server fns — updates feedback/watchlist values in `picks` table |
+| `server/feedback.ts` | `submitFeedback` & `toggleWatchlist` server fns — Zod-validated, auth-gated, ownership-checked updates on `picks` table (allows claiming unclaimed picks where `user_id IS NULL`) |
 | `hooks/use-feedback.ts` | TanStack Query mutation wrapping `submitFeedback` |
 | `components/feedback-buttons.tsx` | Thumbs up/down buttons with toast confirmation. |
-| `types/feedback.ts` | `FeedbackInputSchema` (`sessionId` + `value: 1 | -1`) |
+| `types/feedback.ts` | `FeedbackInputSchema` (`sessionId` + `value: 1 | -1`), `WatchlistInputSchema` (`sessionId` + `inWatchlist`) |
 
 ---
 
-### `desktop-apps` (`src/features/desktop-apps/`)
+### `desktop-apps` (`src/features/desktop-apps/`) & desktop shell (`src/components/desktop/`)
 
 | File | Responsibility |
 |---|---|
 | `FolderWindow.tsx` | Displays items in a folder (History, Faves, Watchlist). Requires login for Faves/Watchlist. |
 | `LoginWindow.tsx` | Renders a Win98-style login and registration window. |
 | `LogoutWindow.tsx` | Renders a Logout confirmation interface. |
+| `DisplayPropertiesWindow.tsx` | Wallpaper, color scheme theme, and background audio controls persisted in `localStorage`. |
 
 ---
 
@@ -146,8 +154,11 @@ q1 → q2 → q3 → q4 → q5 → submitting
 - `prompt.ts` — `buildPrompt(answers, examples)` — constructs the system + user messages with stable labels.
 - `recommend.ts` — Calls GPT model, enforces JSON response format, validates output.
 
+### `src/lib/rate-limit.ts`
+- In-memory sliding-window rate limiter keyed by IP (per-instance; swap for Redis/Upstash for multi-instance deployments).
+
 ### `src/lib/omdb/`
-- `client.ts` — Fetch wrapper with `OMDB_API_KEY` query param.
+- `client.ts` — Fetch wrapper using `OMDB_BASE_URL` and `OMDB_API_KEY` query param.
 - `queries.ts` — `searchOmdbTitle(title, type)` and `fetchOmdbById(imdbId)` wrappers.
 
 ### `src/lib/jikan/`
@@ -216,7 +227,7 @@ Browser                         Server                          External
 |---|---|---|
 | `id` | `uuid` | PK, random default |
 | `username` | `text` | Unique username |
-| `password_hash` | `text` | SHA-256 password hash |
+| `password_hash` | `text` | Salted `scrypt` hash (`salt:hash`); legacy SHA-256 hashes re-hash on login |
 | `created_at` | `timestamp` | Auto-set on insert |
 
 ### `questions`
@@ -226,20 +237,21 @@ Browser                         Server                          External
 | `order` | `integer` | Display order |
 | `text` | `text` | Question text |
 | `options` | `jsonb` | `string[]` of selectable options |
-| `active` | `boolean` | Only active questions are served |
+| `active` | `boolean` | Only active questions are served (indexed with `order` via `questions_active_order_idx`) |
 
 ### `picks`
 | Column | Type | Notes |
 |---|---|---|
 | `id` | `uuid` | PK — also the `sessionId` in URLs |
-| `user_id` | `uuid` | FK references `users.id` (nullable) |
+| `user_id` | `uuid` | FK references `users.id` (nullable, indexed via `picks_user_id_idx`) |
 | `answers` | `jsonb` | `{ [questionId]: selectedOption }` where options are comma-separated strings |
 | `result_imdb_id` | `text` | IMDB ID for movies/TV (nullable) |
 | `result_mal_id` | `integer` | MyAnimeList ID for anime (nullable) |
 | `result_title` | `text` | Title from LLM |
 | `result_type` | `text` | `"movie"` \| `"tv"` \| `"anime"` |
 | `rationale` | `text` | LLM's explanation |
-| `feedback` | `smallint` | `1` = thumbs up, `-1` = thumbs down, `null` = no feedback |
+| `feedback` | `smallint` | `1` = thumbs up, `-1` = thumbs down, `null` = no feedback (indexed via `picks_feedback_idx`) |
+| `convince_pitch` | `text` | Cached 3-sentence persuasion pitch from `convinceMe` (nullable) |
 | `in_watchlist` | `boolean` | `true` = saved to watchlist, `false` = default |
 | `created_at` | `timestamp` | Auto-set on insert |
 
@@ -253,7 +265,8 @@ Browser                         Server                          External
 | `DIRECT_URL` | drizzle-kit migrations | Direct connection, port 5432 |
 | `OPENAI_API_KEY` | `src/lib/llm/client.ts` | GPT Model key |
 | `OMDB_API_KEY` | `src/lib/omdb/client.ts` | Free tier at omdbapi.com |
-| `TMDB_BASE_URL` | — | `https://api.themoviedb.org/3` (reserved) |
+| `OMDB_BASE_URL` | `src/lib/omdb/client.ts` | `https://www.omdbapi.com` |
+| `SESSION_SECRET` | `src/server/auth.ts` | Secret for HMAC-SHA256 signing `auth_session` cookies |
 | `VITE_APP_URL` | Client bundle | `http://localhost:3000` in dev |
 
 Jikan (MyAnimeList) requires no API key.

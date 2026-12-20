@@ -9,7 +9,7 @@ interface ResultDetailWindowProps {
   sessionId: string;
 }
 
-export function ResultDetailWindow({ id: _id, sessionId }: ResultDetailWindowProps) {
+export function ResultDetailWindow({ id, sessionId }: ResultDetailWindowProps) {
   const { data: result, isLoading, error } = useQuery({
     queryKey: ["result-detail", sessionId],
     queryFn: () => getResult({ data: sessionId }),
@@ -17,7 +17,6 @@ export function ResultDetailWindow({ id: _id, sessionId }: ResultDetailWindowPro
 
   return (
     <div className="flex flex-col h-full bg-white text-vapor-dark font-sans text-xs select-none">
-      {/* Menu bar */}
       <div className="flex items-center gap-4 px-2 py-1 bg-vapor-cream border-b border-vapor-dark text-xs font-sans">
         <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">File</span>
         <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Edit</span>
@@ -25,7 +24,6 @@ export function ResultDetailWindow({ id: _id, sessionId }: ResultDetailWindowPro
         <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Help</span>
       </div>
 
-      {/* Content Area */}
       <div className="flex-1 overflow-auto select-text">
         {isLoading && (
           <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 text-vapor-rose-dark select-none">
@@ -47,7 +45,7 @@ export function ResultDetailWindow({ id: _id, sessionId }: ResultDetailWindowPro
 
         {result && (
           <div className="p-4 flex justify-center w-full">
-            <ResultCard result={result} sessionId={sessionId} />
+            <ResultCard result={result} sessionId={sessionId} windowId={id} />
           </div>
         )}
       </div>

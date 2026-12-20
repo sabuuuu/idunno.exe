@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { useQuestionFlow } from "~/features/question-flow/hooks/use-question-flow";
 import { QuestionCard } from "./question-card";
 import { ProgressDots } from "./progress-dots";
@@ -18,18 +17,20 @@ export function FlowController({
   onComplete,
   isPending = false,
 }: FlowControllerProps) {
-  const { step, currentIndex, answers, selectAnswer, goToNext, goBack } =
+  const { currentIndex, answers, selectAnswer, goToNext, goBack } =
     useQuestionFlow(questions);
 
-  useEffect(() => {
-    if (step === "submitting") {
+  function handleNext() {
+    if (currentIndex === questions.length - 1) {
       const formattedAnswers: Record<string, string> = {};
       for (const [qId, options] of Object.entries(answers)) {
         formattedAnswers[qId] = options.join(", ");
       }
       onComplete(formattedAnswers);
+      return;
     }
-  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+    goToNext();
+  }
 
   if (isPending) {
     return <LoadingScreen />;
@@ -50,7 +51,7 @@ export function FlowController({
         selectedOptions={answers[currentQuestion.id] || []}
         onSelect={(option) => selectAnswer(currentQuestion.id, option, currentIndex === 0)}
         onBack={currentIndex > 0 ? goBack : null}
-        onNext={goToNext}
+        onNext={handleNext}
         isLastQuestion={currentIndex === questions.length - 1}
       />
 

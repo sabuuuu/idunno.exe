@@ -4,14 +4,35 @@ import { getFolderItemsServerFn } from "~/server/lists";
 import { getSessionUserServerFn } from "~/server/auth";
 import { useWindowManager } from "~/components/desktop/useWindowManager";
 import { Button } from "~/components/ui/button";
+interface LocalHistoryItem {
+  id: string;
+  title: string;
+  resultImdbId?: string | null;
+  resultMalId?: number | null;
+  resultType?: string | null;
+  createdAt?: string;
+}
+
 interface FolderWindowProps {
   id: string;
   folderType?: "faves" | "watchlist" | "history";
 }
 
+function readLocalHistory(): LocalHistoryItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem("idunno_history") || "[]");
+    return Array.isArray(parsed) ? (parsed as LocalHistoryItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function FolderWindow({ id: _id, folderType = "history" }: FolderWindowProps) {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  const [localHistory, setLocalHistory] = React.useState<any[]>([]);
+  const [localHistory] = React.useState<LocalHistoryItem[]>(() =>
+    folderType === "history" ? readLocalHistory() : [],
+  );
   const { openWindow } = useWindowManager();
 
   const { data: user, isLoading: isUserLoading } = useQuery({
@@ -24,14 +45,6 @@ export function FolderWindow({ id: _id, folderType = "history" }: FolderWindowPr
     queryFn: () => getFolderItemsServerFn({ data: folderType }),
     enabled: !!user,
   });
-
-  React.useEffect(() => {
-    if (folderType === "history") {
-      try {
-        setLocalHistory(JSON.parse(localStorage.getItem("idunno_history") || "[]"));
-      } catch (e) {}
-    }
-  }, [folderType]);
 
   const items = user ? dbItems : (folderType === "history" ? localHistory : []);
   const isLoading = isUserLoading || (user ? isItemsLoading : false);

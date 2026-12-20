@@ -36,9 +36,10 @@ function StarRating({ rating }: { rating: string }) {
 interface ResultCardProps {
   result: MediaResult;
   sessionId: string;
+  windowId?: string;
 }
 
-export function ResultCard({ result, sessionId }: ResultCardProps) {
+export function ResultCard({ result, sessionId, windowId = "result-window" }: ResultCardProps) {
   const navigate = useNavigate();
   const { openWindow } = useWindowManager();
   const { data: user } = useQuery({
@@ -184,6 +185,7 @@ export function ResultCard({ result, sessionId }: ResultCardProps) {
                     width: 420,
                     height: 380,
                     props: {
+                      targetWindowId: windowId,
                       title: result.title,
                       year: result.year,
                       type: result.type,

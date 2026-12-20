@@ -240,8 +240,8 @@
   }
   
   /* Cursors */
-  body.cursor-retro { cursor: url('/cursors/retro.png'), auto; }
-  body.cursor-retro * { cursor: url('/cursors/retro.png'), auto !important; }
+  body.cursor-retro { cursor: auto; }
+  body.cursor-retro * { cursor: auto !important; }
   
   body.cursor-crosshair { cursor: crosshair; }
   body.cursor-crosshair * { cursor: crosshair !important; }

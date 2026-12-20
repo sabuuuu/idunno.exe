@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 export interface WindowState {
   id: string;
@@ -37,6 +37,29 @@ export type WindowManagerAPI = {
   setBgAudioVolume: (volume: number) => void;
 };
 
+interface DesktopStoreState {
+  windows: WindowState[];
+  topZIndex: number;
+  wallpaperSrc: string | null;
+  theme: string;
+  cursor: string;
+  bgAudioUrl: string | null;
+  bgAudioVolume: number;
+}
+
+const SERVER_DESKTOP_STATE: DesktopStoreState = {
+  windows: [],
+  topZIndex: 10,
+  wallpaperSrc: null,
+  theme: "default",
+  cursor: "default",
+  bgAudioUrl: "music/1.mp3",
+  bgAudioVolume: 0.5,
+};
+
+let clientDesktopState: DesktopStoreState | null = null;
+const desktopListeners = new Set<() => void>();
+
 const WindowManagerContext = React.createContext<WindowManagerAPI | null>(null);
 
 export function useWindowManager() {
@@ -47,77 +70,122 @@ export function useWindowManager() {
   return context;
 }
 
+function withDefaultAestheticWindows(existing: WindowState[]): WindowState[] {
+  const result = [...existing];
+  let maxZ = result.reduce((max, w) => Math.max(max, w.zIndex), 10);
+
+  if (!result.some((w) => w.id === "aesthetic-1")) {
+    maxZ += 1;
+    result.push({
+      id: "aesthetic-1",
+      title: "SUNSET.GIF",
+      componentType: "aesthetic",
+      x: 100,
+      y: 40,
+      width: 320,
+      height: 260,
+      zIndex: maxZ,
+      isMinimized: false,
+      isMaximized: false,
+      isFocused: false,
+      props: { src: "/images/retro2.jpg" },
+    });
+  }
+
+  if (!result.some((w) => w.id === "aesthetic-2")) {
+    result.push({
+      id: "aesthetic-2",
+      title: "KITTY.JPG",
+      componentType: "aesthetic",
+      x: Math.max(0, window.innerWidth - 340),
+      y: 400,
+      width: 260,
+      height: 220,
+      zIndex: maxZ + 1,
+      isMinimized: false,
+      isMaximized: false,
+      isFocused: false,
+      props: { src: "/images/retro1.png" },
+    });
+  }
+
+  return result;
+}
+
+function readDesktopState(): DesktopStoreState {
+  if (clientDesktopState) return clientDesktopState;
+
+  try {
+    const saved = localStorage.getItem("desktop_windows");
+    const parsed: WindowState[] = saved ? JSON.parse(saved) : [];
+    const validWindows = parsed
+      .filter((w) => ["aesthetic", "display", "login", "folder", "music"].includes(w.componentType))
+      .map((w) => ({
+        ...w,
+        y: Math.max(28, w.y ?? 28),
+        isFocused: false,
+      }));
+    const windows = withDefaultAestheticWindows(validWindows);
+    const topZIndex = windows.reduce((max, w) => Math.max(max, w.zIndex), 10);
+    const savedAudio = localStorage.getItem("desktop_audio");
+    const savedVolume = localStorage.getItem("desktop_audio_volume");
+
+    clientDesktopState = {
+      windows,
+      topZIndex,
+      wallpaperSrc: localStorage.getItem("desktop_wallpaper"),
+      theme: localStorage.getItem("desktop_theme") ?? "default",
+      cursor: localStorage.getItem("desktop_cursor") ?? "default",
+      bgAudioUrl: savedAudio !== null ? (savedAudio === "none" ? null : savedAudio) : "music/1.mp3",
+      bgAudioVolume: savedVolume ? parseFloat(savedVolume) : 0.5,
+    };
+  } catch (e) {
+    console.error("Failed to load window state", e);
+    clientDesktopState = { ...SERVER_DESKTOP_STATE };
+  }
+
+  return clientDesktopState;
+}
+
+function persistDesktopState(state: DesktopStoreState) {
+  localStorage.setItem("desktop_windows", JSON.stringify(state.windows));
+  if (state.wallpaperSrc) localStorage.setItem("desktop_wallpaper", state.wallpaperSrc);
+  else localStorage.removeItem("desktop_wallpaper");
+
+  localStorage.setItem("desktop_theme", state.theme);
+  localStorage.setItem("desktop_cursor", state.cursor);
+
+  if (state.bgAudioUrl) localStorage.setItem("desktop_audio", state.bgAudioUrl);
+  else localStorage.setItem("desktop_audio", "none");
+
+  localStorage.setItem("desktop_audio_volume", state.bgAudioVolume.toString());
+}
+
+function updateDesktopState(updater: (prev: DesktopStoreState) => DesktopStoreState) {
+  const prev = readDesktopState();
+  const next = updater(prev);
+  clientDesktopState = next;
+  persistDesktopState(next);
+  for (const listener of desktopListeners) listener();
+}
+
+function subscribeDesktopState(listener: () => void) {
+  desktopListeners.add(listener);
+  return () => {
+    desktopListeners.delete(listener);
+  };
+}
+
 export function WindowManagerProvider({ children }: { children: React.ReactNode }) {
-  const [windows, setWindows] = useState<WindowState[]>([]);
-  const [, setTopZIndex] = useState(10);
-  const [isInitialized, setIsInitialized] = useState(false);
-  const [wallpaperSrc, setWallpaperSrc] = useState<string | null>(null);
-  const [theme, setTheme] = useState<string>("default");
-  const [cursor, setCursor] = useState<string>("default");
-  const [bgAudioUrl, setBgAudioUrl] = useState<string | null>("music/1.mp3");
-  const [bgAudioVolume, setBgAudioVolume] = useState<number>(0.5);
+  const state = useSyncExternalStore(
+    subscribeDesktopState,
+    readDesktopState,
+    () => SERVER_DESKTOP_STATE,
+  );
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("desktop_windows");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const validWindows = parsed.filter((w: WindowState) => ["aesthetic", "display", "login", "folder", "music"].includes(w.componentType));
-        const unfocused = validWindows.map((w: WindowState) => ({
-          ...w,
-          y: Math.max(28, w.y ?? 28),
-          isFocused: false,
-        }));
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setWindows(unfocused);
-
-        // Find highest zIndex to resume
-        let maxZ = 10;
-        for (const w of parsed) {
-          if (w.zIndex > maxZ) maxZ = w.zIndex;
-        }
-        setTopZIndex(maxZ);
-      }
-      const savedWallpaper = localStorage.getItem("desktop_wallpaper");
-      if (savedWallpaper) setWallpaperSrc(savedWallpaper);
-
-      const savedTheme = localStorage.getItem("desktop_theme");
-      if (savedTheme) setTheme(savedTheme);
-
-      const savedCursor = localStorage.getItem("desktop_cursor");
-      if (savedCursor) setCursor(savedCursor);
-
-      const savedAudio = localStorage.getItem("desktop_audio");
-      if (savedAudio !== null) {
-        setBgAudioUrl(savedAudio === "none" ? null : savedAudio);
-      }
-
-      const savedVolume = localStorage.getItem("desktop_audio_volume");
-      if (savedVolume) setBgAudioVolume(parseFloat(savedVolume));
-
-    } catch (e) {
-      console.error("Failed to load window state", e);
-    }
-    setIsInitialized(true);
-  }, []);
-
-  useEffect(() => {
-    if (isInitialized) {
-      localStorage.setItem("desktop_windows", JSON.stringify(windows));
-      if (wallpaperSrc) localStorage.setItem("desktop_wallpaper", wallpaperSrc);
-      else localStorage.removeItem("desktop_wallpaper");
-
-      localStorage.setItem("desktop_theme", theme);
-
-      if (bgAudioUrl) localStorage.setItem("desktop_audio", bgAudioUrl);
-      else localStorage.setItem("desktop_audio", "none");
-
-      localStorage.setItem("desktop_audio_volume", bgAudioVolume.toString());
-
-      // Apply theme and cursor to body
-      document.body.className = `theme-${theme} cursor-${cursor}`;
-    }
-  }, [windows, wallpaperSrc, theme, cursor, bgAudioUrl, bgAudioVolume, isInitialized]);
+    document.body.className = `theme-${state.theme} cursor-${state.cursor}`;
+  }, [state.theme, state.cursor]);
 
   const openWindow = useCallback(
     (
@@ -125,75 +193,112 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         id?: string;
       }
     ) => {
-      setTopZIndex((prevTop) => {
-        const newZIndex = prevTop + 1;
-        setWindows((prev) => {
-          const existingIndex = prev.findIndex((w) => w.id === windowConfig.id);
-          if (existingIndex >= 0) {
-            // Restore and focus existing
-            const next = [...prev];
-            next[existingIndex] = { ...next[existingIndex], isMinimized: false, isFocused: true, zIndex: newZIndex };
-            return next.map((w, i) => (i === existingIndex ? w : { ...w, isFocused: false }));
-          }
-
-          // Create new
-          const newId = windowConfig.id || `win-${Date.now()}`;
-          const newWin: WindowState = {
-            ...windowConfig,
-            id: newId,
-            zIndex: newZIndex,
-            isMinimized: false,
-            isMaximized: false,
-            isFocused: true,
+      updateDesktopState((prev) => {
+        const newZIndex = prev.topZIndex + 1;
+        const existingIndex = prev.windows.findIndex((w) => w.id === windowConfig.id);
+        if (existingIndex >= 0) {
+          const next = [...prev.windows];
+          next[existingIndex] = { ...next[existingIndex], isMinimized: false, isFocused: true, zIndex: newZIndex };
+          return {
+            ...prev,
+            topZIndex: newZIndex,
+            windows: next.map((w, i) => (i === existingIndex ? w : { ...w, isFocused: false })),
           };
-          const next = prev.map((w) => ({ ...w, isFocused: false }));
-          return [...next, newWin];
-        });
-        return newZIndex;
+        }
+
+        const newId = windowConfig.id || `win-${Date.now()}`;
+        const newWin: WindowState = {
+          ...windowConfig,
+          id: newId,
+          zIndex: newZIndex,
+          isMinimized: false,
+          isMaximized: false,
+          isFocused: true,
+        };
+        return {
+          ...prev,
+          topZIndex: newZIndex,
+          windows: [...prev.windows.map((w) => ({ ...w, isFocused: false })), newWin],
+        };
       });
     },
     []
   );
 
   const closeWindow = useCallback((id: string) => {
-    setWindows((prev) => prev.filter((w) => w.id !== id));
+    updateDesktopState((prev) => ({
+      ...prev,
+      windows: prev.windows.filter((w) => w.id !== id),
+    }));
   }, []);
 
   const focusWindow = useCallback((id: string) => {
-    setTopZIndex((prevTop) => {
-      const newZIndex = prevTop + 1;
-      setWindows((prev) => {
-        return prev.map((w) => {
-          if (w.id === id) {
-            return { ...w, isFocused: true, zIndex: newZIndex, isMinimized: false };
-          }
-          return { ...w, isFocused: false };
-        });
-      });
-      return newZIndex;
+    updateDesktopState((prev) => {
+      const newZIndex = prev.topZIndex + 1;
+      return {
+        ...prev,
+        topZIndex: newZIndex,
+        windows: prev.windows.map((w) =>
+          w.id === id
+            ? { ...w, isFocused: true, zIndex: newZIndex, isMinimized: false }
+            : { ...w, isFocused: false },
+        ),
+      };
     });
   }, []);
 
   const minimizeWindow = useCallback((id: string) => {
-    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, isMinimized: true, isFocused: false } : w)));
+    updateDesktopState((prev) => ({
+      ...prev,
+      windows: prev.windows.map((w) => (w.id === id ? { ...w, isMinimized: true, isFocused: false } : w)),
+    }));
   }, []);
 
   const toggleMaximize = useCallback((id: string) => {
-    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, isMaximized: !w.isMaximized } : w)));
+    updateDesktopState((prev) => ({
+      ...prev,
+      windows: prev.windows.map((w) => (w.id === id ? { ...w, isMaximized: !w.isMaximized } : w)),
+    }));
   }, []);
 
   const updateWindowPosition = useCallback((id: string, x: number, y: number) => {
-    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, x, y } : w)));
+    updateDesktopState((prev) => ({
+      ...prev,
+      windows: prev.windows.map((w) => (w.id === id ? { ...w, x, y } : w)),
+    }));
   }, []);
 
   const updateWindowSize = useCallback((id: string, width: number, height: number) => {
-    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, width, height } : w)));
+    updateDesktopState((prev) => ({
+      ...prev,
+      windows: prev.windows.map((w) => (w.id === id ? { ...w, width, height } : w)),
+    }));
+  }, []);
+
+  const setWallpaperSrc = useCallback((wallpaperSrc: string | null) => {
+    updateDesktopState((prev) => ({ ...prev, wallpaperSrc }));
+  }, []);
+
+  const setTheme = useCallback((theme: string) => {
+    updateDesktopState((prev) => ({ ...prev, theme }));
+  }, []);
+
+  const setCursor = useCallback((cursor: string) => {
+    updateDesktopState((prev) => ({ ...prev, cursor }));
+  }, []);
+
+  const setBgAudioUrl = useCallback((bgAudioUrl: string | null) => {
+    updateDesktopState((prev) => ({ ...prev, bgAudioUrl }));
+  }, []);
+
+  const setBgAudioVolume = useCallback((bgAudioVolume: number) => {
+    updateDesktopState((prev) => ({ ...prev, bgAudioVolume }));
   }, []);
 
   return (
     <WindowManagerContext.Provider
       value={{
-        windows,
+        windows: state.windows,
         openWindow,
         closeWindow,
         focusWindow,
@@ -201,15 +306,15 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         toggleMaximize,
         updateWindowPosition,
         updateWindowSize,
-        wallpaperSrc,
+        wallpaperSrc: state.wallpaperSrc,
         setWallpaperSrc,
-        theme,
+        theme: state.theme,
         setTheme,
-        cursor,
+        cursor: state.cursor,
         setCursor,
-        bgAudioUrl,
+        bgAudioUrl: state.bgAudioUrl,
         setBgAudioUrl,
-        bgAudioVolume,
+        bgAudioVolume: state.bgAudioVolume,
         setBgAudioVolume,
       }}
     >

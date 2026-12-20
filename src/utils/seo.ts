@@ -3,11 +3,13 @@ export const seo = ({
   description,
   keywords,
   image,
+  twitterHandle,
 }: {
   title: string
   description?: string
   image?: string
   keywords?: string
+  twitterHandle?: string
 }) => {
   const tags = [
     { title },
@@ -15,8 +17,12 @@ export const seo = ({
     { name: 'keywords', content: keywords },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: description },
-    { name: 'twitter:creator', content: '@tannerlinsley' },
-    { name: 'twitter:site', content: '@tannerlinsley' },
+    ...(twitterHandle
+      ? [
+          { name: 'twitter:creator', content: twitterHandle },
+          { name: 'twitter:site', content: twitterHandle },
+        ]
+      : []),
     { name: 'og:type', content: 'website' },
     { name: 'og:title', content: title },
     { name: 'og:description', content: description },

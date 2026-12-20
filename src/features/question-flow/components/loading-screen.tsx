@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { WindowTitleBar } from "~/components/WindowTitleBar";
 
-// 1 = filled (#b76e79), 0 = transparent
 const HOURGLASS: number[] = [
   0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,
   0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,
@@ -61,13 +60,12 @@ export function LoadingScreen() {
   const [progress, setProgress] = useState(10);
 
   useEffect(() => {
-    const t = setInterval(() => setMsgIndex((i) => (i + 1) % STATUS_MESSAGES.length), 1800);
-    return () => clearInterval(t);
-  }, []);
-
-  useEffect(() => {
-    const t = setInterval(() => setProgress((p) => Math.min(p + 8, 90)), 900);
-    return () => clearInterval(t);
+    const progressTimer = setInterval(() => setProgress((p) => Math.min(p + 8, 90)), 900);
+    const msgTimer = setInterval(() => setMsgIndex((i) => (i + 1) % STATUS_MESSAGES.length), 1800);
+    return () => {
+      clearInterval(progressTimer);
+      clearInterval(msgTimer);
+    };
   }, []);
 
   const filledDots = Math.max(1, Math.round((progress / 90) * 5));

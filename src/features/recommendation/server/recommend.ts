@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { getSessionUserServerFn } from "~/server/auth";
 import { db } from "~/lib/db";
 import { picks } from "~/lib/db/schema";
 import { getRecommendation } from "~/lib/llm/recommend";
 import { searchOmdbTitle } from "~/lib/omdb/queries";
 import { fetchAnimeById } from "~/lib/jikan/queries";
+import { checkRateLimit } from "~/lib/rate-limit";
 import {
   RecommendInputSchema,
   type RecommendResult,
@@ -13,6 +15,15 @@ import {
 export const recommend = createServerFn({ method: "POST" })
   .validator((data: unknown) => RecommendInputSchema.parse(data))
   .handler(async ({ data }): Promise<RecommendResult> => {
+    const ip =
+      getRequestIP({ xForwardedFor: true }) ??
+      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
+      "unknown";
+
+    if (!checkRateLimit({ key: `recommend:${ip}`, maxRequests: 5, windowMs: 60_000 })) {
+      throw new Error("Too many requests. Please wait a minute and try again.");
+    }
+
     let llmResult;
     try {
       llmResult = await getRecommendation(data.answers);

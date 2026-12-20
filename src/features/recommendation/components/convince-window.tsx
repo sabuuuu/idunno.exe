@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { useConvinceMe } from "~/features/recommendation/hooks/use-convince-me";
+import { useQuery } from "@tanstack/react-query";
+import { convinceMe } from "~/features/recommendation/server/convince";
 import { Loader2, FileText } from "lucide-react";
 
 interface ConvinceWindowProps {
@@ -8,15 +8,14 @@ interface ConvinceWindowProps {
 }
 
 export function ConvinceWindow({ id: _id, sessionId }: ConvinceWindowProps) {
-  const { mutate: getPitch, data, isPending, error } = useConvinceMe();
-
-  useEffect(() => {
-    getPitch(sessionId);
-  }, [sessionId, getPitch]);
+  const { data, isPending, error } = useQuery({
+    queryKey: ["convince-pitch", sessionId],
+    queryFn: () => convinceMe({ data: { sessionId } }),
+    staleTime: Infinity,
+  });
 
   return (
     <div className="flex flex-col h-full bg-white text-vapor-dark font-mono text-xs select-none">
-      {/* Notepad style menu bar */}
       <div className="flex items-center gap-4 px-3 py-1 bg-vapor-cream border-b border-vapor-dark text-xxs font-sans">
         <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">File</span>
         <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Edit</span>
@@ -24,7 +23,6 @@ export function ConvinceWindow({ id: _id, sessionId }: ConvinceWindowProps) {
         <span className="cursor-pointer hover:bg-vapor-dark hover:text-white px-1">Help</span>
       </div>
 
-      {/* Content Area */}
       <div className="flex-1 p-4 overflow-auto select-text leading-relaxed">
         {isPending && (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-vapor-rose-dark select-none">
@@ -50,7 +48,6 @@ export function ConvinceWindow({ id: _id, sessionId }: ConvinceWindowProps) {
         )}
       </div>
 
-      {/* Status bar */}
       <div className="px-3 py-0.5 bg-vapor-cream border-t border-vapor-dark flex items-center justify-between text-xxs font-sans text-vapor-dark opacity-85 select-none">
         <span>Ln 1, Col 1</span>
         <span>Windows (CRLF)</span>

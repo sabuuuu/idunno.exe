@@ -9,7 +9,6 @@ export function WindowTitleBar({ label }: WindowTitleBarProps) {
     <div
       className="flex items-center justify-between px-1 gap-2 shrink-0 h-[28px] bg-vapor-pink shadow-win98-out"
     >
-      {/* Gradient title strip */}
       <div
         className="flex items-center gap-2 flex-1 min-w-0 h-[20px] px-2 select-none bg-linear-to-r from-vapor-rose-dark to-vapor-rose shadow-win98-active"
       >
@@ -21,7 +20,6 @@ export function WindowTitleBar({ label }: WindowTitleBarProps) {
         </span>
       </div>
 
-      {/* Window control buttons */}
       <div className="flex items-center gap-0.5 shrink-0">
         {[
           { label: "Minimise", glyph: "—" },

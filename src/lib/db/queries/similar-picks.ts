@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "~/lib/db";
 import { picks } from "~/lib/db/schema";
 
@@ -7,6 +7,19 @@ export interface SimilarPick {
   resultTitle: string;
   resultType: string;
   rationale: string;
+}
+
+function extractAnswerTokens(answers: Record<string, string>): Set<string> {
+  const tokens = new Set<string>();
+  for (const value of Object.values(answers)) {
+    for (const part of value.split(",")) {
+      const normalized = part.trim();
+      if (normalized) {
+        tokens.add(normalized);
+      }
+    }
+  }
+  return tokens;
 }
 
 export async function fetchSimilarPositivePicks(
@@ -27,9 +40,11 @@ export async function fetchSimilarPositivePicks(
         isNotNull(picks.resultTitle),
         isNotNull(picks.rationale),
       ),
-    );
+    )
+    .orderBy(desc(picks.createdAt))
+    .limit(200);
 
-  const currentValues = new Set(Object.values(answers));
+  const currentTokens = extractAnswerTokens(answers);
 
   return positivePicks
     .filter(
@@ -38,10 +53,15 @@ export async function fetchSimilarPositivePicks(
         p.resultType !== null &&
         p.rationale !== null,
     )
-    .map((p) => ({
-      pick: p,
-      overlap: Object.values(p.answers).filter((v) => currentValues.has(v)).length,
-    }))
+    .map((p) => {
+      let overlap = 0;
+      for (const token of extractAnswerTokens(p.answers)) {
+        if (currentTokens.has(token)) {
+          overlap++;
+        }
+      }
+      return { pick: p, overlap };
+    })
     .sort((a, b) => b.overlap - a.overlap)
     .slice(0, limit)
     .map(({ pick }) => pick);

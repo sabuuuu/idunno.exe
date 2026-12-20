@@ -1,18 +1,18 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { Question } from "~/types/db";
 import { Button } from "~/components/ui/button";
 
-// A → B → C → D labels for options
 const OPTION_LABELS = ["A", "B", "C", "D", "E"];
 
 interface QuestionCardProps {
   question: Question;
-  questionNumber: number; // 1-based
+  questionNumber: number;
   totalQuestions: number;
   selectedOptions?: string[];
   onSelect: (option: string) => void;
-  onBack: (() => void) | null; // null on first question
+  onBack: (() => void) | null;
   onNext: () => void;
   isLastQuestion: boolean;
 }
@@ -27,6 +27,45 @@ export function QuestionCard({
   onNext,
   isLastQuestion,
 }: QuestionCardProps) {
+  const optionsRef = useRef<HTMLDivElement>(null);
+  const canProceed = Boolean(selectedOptions && selectedOptions.length > 0);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) {
+        return;
+      }
+
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const buttons = Array.from(
+          optionsRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [],
+        );
+        if (buttons.length === 0) return;
+
+        e.preventDefault();
+        const activeIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const delta = e.key === "ArrowDown" ? 1 : -1;
+        const nextIndex =
+          activeIndex === -1
+            ? delta === 1
+              ? 0
+              : buttons.length - 1
+            : (activeIndex + delta + buttons.length) % buttons.length;
+        buttons[nextIndex]?.focus();
+      } else if (e.key === "ArrowRight" && canProceed) {
+        e.preventDefault();
+        onNext();
+      } else if (e.key === "ArrowLeft" && onBack) {
+        e.preventDefault();
+        onBack();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [canProceed, onBack, onNext]);
+
   return (
     <div className="w-full relative">
       <div className="bg-background p-6">
@@ -49,7 +88,7 @@ export function QuestionCard({
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 mb-8">
+        <div ref={optionsRef} className="flex flex-col gap-2 mb-8">
           {Array.from(new Set(question.options)).map((option, i) => {
             const isSelected = selectedOptions?.includes(option) ?? false;
             return (

@@ -6,7 +6,8 @@ import toast from "react-hot-toast";
 import { Save, Copy } from "lucide-react";
 
 interface ShareDialogProps {
-  id: string; // The window ID to close
+  id: string;
+  targetWindowId?: string;
   title: string;
   year: string;
   type: "movie" | "tv" | "anime";
@@ -14,32 +15,48 @@ interface ShareDialogProps {
   malId?: number;
 }
 
-export function ShareDialog({ id, title, year: _year, type: _type, imdbId: _imdbId, malId: _malId }: ShareDialogProps) {
+function getCaptureTarget(targetWindowId: string) {
+  const contentNode = document.getElementById(`window-content-${targetWindowId}`);
+  const windowNode = contentNode?.parentElement;
+  if (!windowNode) return null;
+
+  return {
+    node: windowNode,
+    options: {
+      cacheBust: true,
+      width: windowNode.offsetWidth,
+      height: windowNode.offsetHeight,
+      style: {
+        transform: "none",
+        left: "0",
+        top: "0",
+        margin: "0",
+        position: "relative",
+      },
+    },
+  };
+}
+
+export function ShareDialog({
+  id,
+  targetWindowId = "result-window",
+  title,
+  year: _year,
+  type: _type,
+  imdbId: _imdbId,
+  malId: _malId,
+}: ShareDialogProps) {
   const { closeWindow } = useWindowManager();
 
   const handleDownload = async () => {
-    const contentNode = document.getElementById("window-content-result-window");
-    const windowNode = contentNode?.parentElement;
-    if (!windowNode) {
+    const target = getCaptureTarget(targetWindowId);
+    if (!target) {
       toast.error("Could not find result window to export.");
       return;
     }
 
     try {
-      const width = windowNode.offsetWidth;
-      const height = windowNode.offsetHeight;
-      const dataUrl = await toPng(windowNode, {
-        cacheBust: true,
-        width,
-        height,
-        style: {
-          transform: "none",
-          left: "0",
-          top: "0",
-          margin: "0",
-          position: "relative",
-        },
-      });
+      const dataUrl = await toPng(target.node, target.options);
       const link = document.createElement("a");
       const filename = `idonnu-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-window.png`;
       link.download = filename;
@@ -53,28 +70,14 @@ export function ShareDialog({ id, title, year: _year, type: _type, imdbId: _imdb
   };
 
   const handleCopy = async () => {
-    const contentNode = document.getElementById("window-content-result-window");
-    const windowNode = contentNode?.parentElement;
-    if (!windowNode) {
+    const target = getCaptureTarget(targetWindowId);
+    if (!target) {
       toast.error("Could not find result window to export.");
       return;
     }
 
     try {
-      const width = windowNode.offsetWidth;
-      const height = windowNode.offsetHeight;
-      const blob = await toBlob(windowNode, {
-        cacheBust: true,
-        width,
-        height,
-        style: {
-          transform: "none",
-          left: "0",
-          top: "0",
-          margin: "0",
-          position: "relative",
-        },
-      });
+      const blob = await toBlob(target.node, target.options);
       if (blob) {
         await navigator.clipboard.write([
           new ClipboardItem({ [blob.type]: blob }),
@@ -103,7 +106,6 @@ export function ShareDialog({ id, title, year: _year, type: _type, imdbId: _imdb
         </div>
       </div>
 
-      {/* Control Panel Action Buttons */}
       <div className="w-full flex flex-col gap-2 mt-4 pt-3 border-t border-dashed border-vapor-rose/30">
         <div className="flex justify-center gap-2 w-full">
           <Button

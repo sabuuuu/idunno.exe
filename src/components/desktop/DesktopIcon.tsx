@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
 
 interface DesktopIconProps {
   id: string;
@@ -9,25 +9,39 @@ interface DesktopIconProps {
   onDoubleClick: () => void;
 }
 
+const iconListeners = new Set<() => void>();
+
+function subscribeIconStorage(onStoreChange: () => void) {
+  iconListeners.add(onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    iconListeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+
 export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleClick }: DesktopIconProps) {
-  const [position, setPosition] = useState({ x: defaultX, y: defaultY });
-  const [isDragging, setIsDragging] = useState(false);
+  const defaultSnapshot = JSON.stringify({ x: defaultX, y: defaultY });
+  const savedRaw = useSyncExternalStore(
+    subscribeIconStorage,
+    () => localStorage.getItem(`icon_pos_${id}`) ?? defaultSnapshot,
+    () => defaultSnapshot,
+  );
+  const savedPosition = React.useMemo<{ x: number; y: number }>(() => {
+    try {
+      return JSON.parse(savedRaw) as { x: number; y: number };
+    } catch {
+      return { x: defaultX, y: defaultY };
+    }
+  }, [savedRaw, defaultX, defaultY]);
+
+  const [dragPosition, setDragPosition] = useState<{ x: number; y: number } | null>(null);
   const [isSelected, setIsSelected] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const isDragging = dragPosition !== null;
+  const dragPositionRef = useRef<{ x: number; y: number } | null>(null);
   const iconRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Load saved position
-    const saved = localStorage.getItem(`icon_pos_${id}`);
-    if (saved) {
-      try {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setPosition(JSON.parse(saved));
-      } catch {
-        // ignore
-      }
-    }
-  }, [id]);
+  const position = dragPosition ?? savedPosition;
 
   useEffect(() => {
     if (!isDragging) return;
@@ -35,19 +49,21 @@ export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleCl
     document.body.style.userSelect = "none";
 
     const handleMouseMove = (e: MouseEvent) => {
-      let newX = e.clientX - dragOffset.x;
-      let newY = e.clientY - dragOffset.y;
-
-      // Keep within bounds
-      newX = Math.max(0, newX);
-      newY = Math.max(0, newY);
-
-      setPosition({ x: newX, y: newY });
+      const next = {
+        x: Math.max(0, e.clientX - dragOffset.x),
+        y: Math.max(0, e.clientY - dragOffset.y),
+      };
+      dragPositionRef.current = next;
+      setDragPosition(next);
     };
 
     const handleMouseUp = () => {
-      setIsDragging(false);
-      localStorage.setItem(`icon_pos_${id}`, JSON.stringify(position));
+      if (dragPositionRef.current) {
+        localStorage.setItem(`icon_pos_${id}`, JSON.stringify(dragPositionRef.current));
+      }
+      dragPositionRef.current = null;
+      setDragPosition(null);
+      for (const listener of iconListeners) listener();
     };
 
     document.addEventListener("mousemove", handleMouseMove);
@@ -57,10 +73,10 @@ export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleCl
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
     };
-  }, [isDragging, dragOffset, id, position]);
+  }, [isDragging, dragOffset, id]);
 
-  // Click outside to deselect
   useEffect(() => {
+    if (!isSelected) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (iconRef.current && !iconRef.current.contains(e.target as Node)) {
         setIsSelected(false);
@@ -68,7 +84,7 @@ export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleCl
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [isSelected]);
 
   return (
     <div
@@ -81,9 +97,10 @@ export function DesktopIcon({ id, label, iconSrc, defaultX, defaultY, onDoubleCl
       }}
       onMouseDown={(e) => {
         setIsSelected(true);
-        setIsDragging(true);
         const rect = iconRef.current!.getBoundingClientRect();
         setDragOffset({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+        dragPositionRef.current = position;
+        setDragPosition(position);
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();

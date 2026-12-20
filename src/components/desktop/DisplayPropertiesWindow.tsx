@@ -35,7 +35,6 @@ export function DisplayPropertiesWindow() {
   return (
     <div className="flex flex-col h-full bg-vapor-cream text-vapor-dark p-2 font-sans text-sm">
 
-      {/* Tabs */}
       <div className="flex gap-1 border-b border-vapor-dark mb-4">
         <Button
           variant="ghost"
@@ -67,7 +66,6 @@ export function DisplayPropertiesWindow() {
           </div>
 
           <div className="flex gap-4 h-48">
-            {/* List of wallpapers */}
             <div className="w-1/2 overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
               {WALLPAPERS.map((wp) => {
                 const isSelected = wallpaperSrc === wp.src;
@@ -87,7 +85,6 @@ export function DisplayPropertiesWindow() {
               })}
             </div>
 
-            {/* Preview monitor */}
             <div className="w-1/2 flex items-center justify-center flex-col gap-2">
               <div className="relative w-32 h-24 border-2 border-vapor-dark bg-vapor-pink flex items-center justify-center overflow-hidden shadow-pixel">
                 {wallpaperSrc ? (
@@ -97,7 +94,6 @@ export function DisplayPropertiesWindow() {
                     NONE
                   </span>
                 )}
-                {/* Fake inner CRT monitor frame */}
                 <div className="absolute inset-0 border-4 border-vapor-cream mix-blend-overlay" />
               </div>
               <span className="text-xxs text-vapor-rose-dark font-pixel">
@@ -115,7 +111,6 @@ export function DisplayPropertiesWindow() {
           </div>
 
           <div className="flex gap-4 h-48">
-            {/* List of themes */}
             <div className="w-1/2 overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
               {THEMES.map((t) => {
                 const isSelected = theme === t.id;
@@ -135,10 +130,8 @@ export function DisplayPropertiesWindow() {
               })}
             </div>
 
-            {/* Preview Theme box */}
             <div className="w-1/2 flex items-center justify-center flex-col gap-2">
               <div className="relative w-32 h-24 border-2 border-vapor-dark bg-vapor-pink flex flex-col items-center justify-between p-2 shadow-pixel overflow-hidden">
-                {/* Simulated window in preview */}
                 <div className="w-full bg-vapor-cream border border-vapor-dark flex flex-col">
                   <div className="bg-linear-to-r from-vapor-rose-dark to-vapor-rose text-white text-[6px] px-1 py-0.5 flex justify-between font-pixel">
                     <span>PREVIEW.EXE</span>
@@ -165,7 +158,6 @@ export function DisplayPropertiesWindow() {
           </div>
 
           <div className="flex gap-4 h-48">
-            {/* List of audio tracks */}
             <div className="w-1/2 overflow-y-auto border-2 border-vapor-rose-dark shadow-win98-in bg-white">
               {AUDIO_TRACKS.map((track) => {
                 const isSelected = bgAudioUrl === track.src;
@@ -185,7 +177,6 @@ export function DisplayPropertiesWindow() {
               })}
             </div>
 
-            {/* Preview player indicator and Volume */}
             <div className="w-1/2 flex items-center justify-center flex-col gap-4">
               <div className="relative w-32 h-20 border-2 border-vapor-dark bg-vapor-pink flex items-center justify-center overflow-hidden flex-col gap-2 shadow-pixel">
                 {bgAudioUrl ? (
@@ -203,7 +194,6 @@ export function DisplayPropertiesWindow() {
                 <div className="absolute inset-0 border-4 border-vapor-cream mix-blend-overlay" />
               </div>
 
-              {/* Volume Slider */}
               {bgAudioUrl && (
                 <div className="w-32 flex flex-col gap-1">
                   <div className="flex justify-between items-center text-[8px] text-vapor-rose-dark font-pixel">
